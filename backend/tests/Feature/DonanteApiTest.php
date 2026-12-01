@@ -202,6 +202,17 @@ class DonanteApiTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('latitud');
     }
 
+    public function test_nombre_solo_letras_y_telefono_solo_numeros(): void
+    {
+        $this->iniciarSesionComo($this->crearDonante());
+
+        $this->putJson('/api/donante/perfil', ['nombre' => 'Ana123', 'apellidos' => 'R0jas', 'telefono' => '70-000'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['nombre', 'apellidos', 'telefono']);
+
+        $this->putJson('/api/donante/perfil', ['nombre' => 'Ana María', 'telefono' => '70012345'])->assertOk();
+    }
+
     public function test_editar_otro_dato_no_borra_la_ubicacion(): void
     {
         $donante = $this->crearDonante(['latitud' => -17.39, 'longitud' => -66.15]);
@@ -280,7 +291,7 @@ class DonanteApiTest extends TestCase
             ->assertJsonPath('total_donaciones', 3)               // pero solo cuentan las 3 válidas
             ->assertJsonPath('total_ml', 1350)
             ->assertJsonPath('insignia.titulo', 'Héroe nivel 2')
-            ->assertJsonPath('donaciones.0.fecha_donacion', '2026-03-01 09:00:00')   // la más reciente primero
+            ->assertJsonPath('donaciones.0.fecha_donacion', '2026-03-01T09:00:00.000000Z')   // la más reciente primero
             ->assertJsonPath('donaciones.0.estado', 'anulada')
             ->assertJsonPath('donaciones.1.hospital', 'Hospital Prueba');
     }

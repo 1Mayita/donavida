@@ -31,6 +31,8 @@ class Donante extends Model
         'longitud',
         'disponible',
         'fecha_ultima_donacion',
+        'distancia_maxima_km',
+        'avisos_correo',
         'foto_ruta',
         'carnet_ruta',
     ];
@@ -56,6 +58,8 @@ class Donante extends Model
             'fecha_nacimiento' => 'date',
             'fecha_ultima_donacion' => 'date',
             'disponible' => 'boolean',
+            'avisos_correo' => 'boolean',
+            'distancia_maxima_km' => 'integer',
             'peso_kg' => 'decimal:2',
             'latitud' => 'decimal:7',
             'longitud' => 'decimal:7',
