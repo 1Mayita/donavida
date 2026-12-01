@@ -28,6 +28,19 @@ export interface DatosSolicitudHospital {
   fecha_limite: string
 }
 
+export interface DonanteCompatibleHospital {
+  id: number
+  tipo_sangre: string
+  latitud: number | null
+  longitud: number | null
+  distancia_km: number | null
+}
+
+export interface EmparejamientoHospital {
+  hospital: { id: number; latitud: number; longitud: number }
+  donantes: DonanteCompatibleHospital[]
+}
+
 export interface CitaHospital {
   id: number
   fecha_hora: string
@@ -58,6 +71,11 @@ export async function actualizarSolicitudHospital(id: number, datos: Partial<Dat
 
 export async function cancelarSolicitudHospital(id: number): Promise<void> {
   await clienteApi.delete(`/hospital/solicitudes/${id}`)
+}
+
+export async function obtenerDonantesCompatiblesHospital(id: number, signal?: AbortSignal): Promise<EmparejamientoHospital> {
+  const respuesta = await clienteApi.get<EmparejamientoHospital>(`/hospital/solicitudes/${id}/donantes-compatibles`, { signal })
+  return respuesta.data
 }
 
 export async function obtenerCitasHospital(): Promise<CitaHospital[]> {

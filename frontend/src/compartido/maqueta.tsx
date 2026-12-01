@@ -148,9 +148,13 @@ export interface PuntoRadar {
   apto?: boolean
 }
 
-export function RadarDonantes({ puntos }: { puntos: PuntoRadar[] }) {
+export function RadarDonantes({ puntos, mostrarOrientacion = false }: { puntos: PuntoRadar[]; mostrarOrientacion?: boolean }) {
+  const referencias = mostrarOrientacion
+    ? ['Noroeste', 'Noreste', 'Suroeste', 'Sureste']
+    : ['Tiquipaya', 'Sacaba', 'Quillacollo', 'Cercado Sur']
+
   return (
-    <svg viewBox="0 0 400 260" className="w-full rounded-2xl bg-fondo">
+    <svg viewBox="0 0 400 260" className="w-full rounded-2xl bg-fondo" role="img" aria-label="Radar de donantes alrededor del hospital">
       <circle cx="200" cy="130" r="110" fill="none" stroke="#E5E7EB" />
       <circle cx="200" cy="130" r="72" fill="none" stroke="#E5E7EB" />
       <circle cx="200" cy="130" r="36" fill="#FDEEF1" stroke="#F9D3DA" />
@@ -172,10 +176,10 @@ export function RadarDonantes({ puntos }: { puntos: PuntoRadar[] }) {
           </g>
         )
       })}
-      <text x="16" y="24" fontSize="11" fill="#6B7280">Tiquipaya</text>
-      <text x="384" y="24" fontSize="11" fill="#6B7280" textAnchor="end">Sacaba</text>
-      <text x="16" y="248" fontSize="11" fill="#6B7280">Quillacollo</text>
-      <text x="384" y="248" fontSize="11" fill="#6B7280" textAnchor="end">Cercado Sur</text>
+      <text x="16" y="24" fontSize="11" fill="#6B7280">{referencias[0]}</text>
+      <text x="384" y="24" fontSize="11" fill="#6B7280" textAnchor="end">{referencias[1]}</text>
+      <text x="16" y="248" fontSize="11" fill="#6B7280">{referencias[2]}</text>
+      <text x="384" y="248" fontSize="11" fill="#6B7280" textAnchor="end">{referencias[3]}</text>
     </svg>
   )
 }

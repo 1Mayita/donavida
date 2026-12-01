@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { IconActivity, IconAlertTriangle, IconArrowRight, IconCircleCheck, IconCirclePlus, IconDroplet, IconMapPin } from '@tabler/icons-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Cuadro, Detalle, Fila, Progreso } from '../../compartido/maqueta'
 import { Boton, Cargando, Cifra, Etiqueta, Filtros, MensajeError, MensajeExito, Tarjeta, Vacio, Ventana } from '../../compartido/ui'
 import { fechaHora, mensajeDeError } from '../../compartido/utilidades'
 import { useSesion } from '../autenticacion/ContextoSesion'
 import { cancelarSolicitudHospital, obtenerSolicitudesHospital, prioridadesSolicitud, type SolicitudHospital } from './api'
+import { claveSolicitudesHospital, solicitudVigente } from './solicitudes'
 import VentanaSolicitud from './VentanaSolicitud'
 
 type Filtro = 'todas' | 'urgentes' | 'completadas'
@@ -23,7 +24,7 @@ const estados = {
 
 function estadoVisible(solicitud: SolicitudHospital, fechaConsulta: number): keyof typeof estados {
   if (solicitud.estado !== 'abierta') return solicitud.estado
-  if (Date.parse(solicitud.fecha_limite) <= fechaConsulta) return 'vencida'
+  if (!solicitudVigente(solicitud, fechaConsulta)) return 'vencida'
   return solicitud.prioridad === 'alta' || solicitud.prioridad === 'critica' ? 'urgente' : 'normal'
 }
 
@@ -33,8 +34,9 @@ function PaginaSolicitudes() {
   const [ventana, setVentana] = useState<VentanaAbierta | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [parametros, setParametros] = useSearchParams()
+  const navegar = useNavigate()
   const clienteConsultas = useQueryClient()
-  const claveSolicitudes = ['hospital', 'solicitudes', usuario?.id] as const
+  const claveSolicitudes = claveSolicitudesHospital(usuario?.id)
   const consulta = useQuery({
     queryKey: claveSolicitudes,
     queryFn: obtenerSolicitudesHospital,
@@ -188,6 +190,15 @@ function PaginaSolicitudes() {
           )}
           {detalle.estado === 'abierta' && (
             <div className="mt-5 flex flex-wrap justify-end gap-2">
+              {solicitudVigente(detalle, consulta.dataUpdatedAt) && (
+                <Boton
+                  variante="borde"
+                  disabled={cancelar.isPending}
+                  onClick={() => navegar(`/hospital/donantes?solicitud=${detalle.id}`)}
+                >
+                  Ver donantes <IconArrowRight size={14} />
+                </Boton>
+              )}
               <Boton
                 variante="borde"
                 disabled={cancelar.isPending}
