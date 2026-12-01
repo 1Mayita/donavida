@@ -4,7 +4,9 @@ import type { Indicadores } from '../administrador/api'
 // Portal del hospital: tipos de datos y llamadas que usa el Resumen.
 // Los integrantes del rol hospital pueden agregar aquí las demás llamadas.
 
-export type Prioridad = 'baja' | 'media' | 'alta' | 'critica'
+export const prioridadesSolicitud = { baja: 'Baja', media: 'Media', alta: 'Alta', critica: 'Crítica' } as const
+
+export type Prioridad = keyof typeof prioridadesSolicitud
 
 export interface SolicitudHospital {
   id: number
@@ -16,6 +18,14 @@ export interface SolicitudHospital {
   estado: 'abierta' | 'cubierta' | 'cerrada' | 'cancelada'
   created_at: string
   tipo_sangre: { id: number; codigo: string }
+}
+
+export interface DatosSolicitudHospital {
+  tipo_sangre_id: number
+  unidades_requeridas: number
+  prioridad: Prioridad
+  motivo: string | null
+  fecha_limite: string
 }
 
 export interface CitaHospital {
@@ -35,6 +45,19 @@ export async function obtenerIndicadoresHospital(): Promise<Indicadores> {
 export async function obtenerSolicitudesHospital(): Promise<SolicitudHospital[]> {
   const respuesta = await clienteApi.get<{ solicitudes: SolicitudHospital[] }>('/hospital/solicitudes')
   return respuesta.data.solicitudes
+}
+
+export async function publicarSolicitudHospital(datos: DatosSolicitudHospital): Promise<number> {
+  const respuesta = await clienteApi.post<{ notificaciones_creadas: number }>('/hospital/solicitudes', datos)
+  return respuesta.data.notificaciones_creadas
+}
+
+export async function actualizarSolicitudHospital(id: number, datos: Partial<DatosSolicitudHospital>): Promise<void> {
+  await clienteApi.put(`/hospital/solicitudes/${id}`, datos)
+}
+
+export async function cancelarSolicitudHospital(id: number): Promise<void> {
+  await clienteApi.delete(`/hospital/solicitudes/${id}`)
 }
 
 export async function obtenerCitasHospital(): Promise<CitaHospital[]> {

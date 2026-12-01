@@ -66,7 +66,7 @@ export const menus: Record<NombreRol, MenuRol> = {
       { ruta: '/hospital/reportes', texto: 'Reportes', subtitulo: 'Indicadores del hospital', icono: IconChartBar, api: ['GET /hospital/indicadores'] },
     ],
     pie: { icono: IconHeart, titulo: 'Juntos salvamos vidas', texto: 'Publica una solicitud y avisamos a los donantes compatibles.' },
-    accion: { texto: 'Nueva solicitud', ruta: '/hospital/solicitudes' },
+    accion: { texto: 'Nueva solicitud', ruta: '/hospital/solicitudes?nueva=1' },
   },
   donante: {
     nombrePortal: 'Donante',
