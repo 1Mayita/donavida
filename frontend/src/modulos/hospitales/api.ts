@@ -33,7 +33,7 @@ export async function obtenerIndicadoresHospital(): Promise<Indicadores> {
 }
 
 export async function obtenerSolicitudesHospital(): Promise<SolicitudHospital[]> {
-  const respuesta = await clienteApi.get('/hospital/solicitudes')
+  const respuesta = await clienteApi.get<{ solicitudes: SolicitudHospital[] }>('/hospital/solicitudes')
   return respuesta.data.solicitudes
 }
 
