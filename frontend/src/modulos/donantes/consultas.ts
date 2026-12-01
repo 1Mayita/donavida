@@ -17,7 +17,9 @@ import {
 export const usePerfilDonante = () => useQuery({ queryKey: ['donante', 'perfil'], queryFn: obtenerPerfil })
 export const usePuedoDonar = () => useQuery({ queryKey: ['donante', 'puedo-donar'], queryFn: consultarPuedoDonar })
 export const useHistorialDonante = () => useQuery({ queryKey: ['donante', 'historial'], queryFn: obtenerHistorial })
-export const useSolicitudesDonante = () => useQuery({ queryKey: ['donante', 'solicitudes'], queryFn: obtenerSolicitudesDonante })
+// Se vuelve a consultar cada minuto: el radar de Inicio y la lista se mantienen al día solos
+export const useSolicitudesDonante = () =>
+  useQuery({ queryKey: ['donante', 'solicitudes'], queryFn: obtenerSolicitudesDonante, refetchInterval: 60_000 })
 export const useCitasDonante = () => useQuery({ queryKey: ['donante', 'citas'], queryFn: obtenerCitasDonante })
 export const useCampanasDonante = () => useQuery({ queryKey: ['donante', 'campanas'], queryFn: obtenerCampanasDonante })
 export const usePuntosCercanos = () => useQuery({ queryKey: ['donante', 'puntos-cercanos'], queryFn: obtenerPuntosCercanos })

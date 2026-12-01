@@ -6,6 +6,7 @@ import { Boton, Cargando, Etiqueta, GrupoSangre, MensajeError, Tarjeta, Vacio } 
 import { diaBolivia, diaMes, fechaCorta, hora, mensajeDeError } from '../../compartido/utilidades'
 import AccionesCita from './componentes/AccionesCita'
 import HistorialReal from './componentes/HistorialReal'
+import RadarHospitales from './componentes/RadarHospitales'
 import VentanaAgendar from './componentes/VentanaAgendar'
 import type { PuntoCercano, SolicitudParaDonante } from './apiPortal'
 import {
@@ -191,6 +192,13 @@ function PaginaInicio() {
             ))}
         </div>
       </Tarjeta>
+
+      <RadarHospitales
+        perfil={datos}
+        solicitudes={solicitudes.data ?? []}
+        bloqueada={bloqueo !== null || proxima !== null}
+        alAceptar={setAceptando}
+      />
 
       <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-[1fr_1.2fr]">
         <div className="grid content-start gap-[18px]">
