@@ -4,6 +4,10 @@ import type { Indicadores } from '../administrador/api'
 // Portal del hospital: tipos de datos y llamadas que usa el Resumen.
 // Los integrantes del rol hospital pueden agregar aquí las demás llamadas.
 
+interface PerfilHospital {
+  whatsapp: string | null
+}
+
 export const prioridadesSolicitud = { baja: 'Baja', media: 'Media', alta: 'Alta', critica: 'Crítica' } as const
 
 export type Prioridad = keyof typeof prioridadesSolicitud
@@ -49,6 +53,11 @@ export interface CitaHospital {
   solicitud: { id: number; motivo: string | null; tipo_sangre: { codigo: string } } | null
   campana: { id: number; nombre: string } | null
   donacion: { fecha_donacion: string; volumen_ml: number; estado: 'valida' | 'anulada' } | null
+}
+
+export async function obtenerPerfilHospital(): Promise<PerfilHospital> {
+  const respuesta = await clienteApi.get<{ perfil: PerfilHospital }>('/hospital/perfil')
+  return respuesta.data.perfil
 }
 
 export async function obtenerIndicadoresHospital(): Promise<Indicadores> {

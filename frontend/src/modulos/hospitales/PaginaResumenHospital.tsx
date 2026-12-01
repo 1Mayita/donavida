@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconAlertTriangle, IconCalendarEvent, IconDroplet, IconHistory, IconRadar2, IconUserCheck } from '@tabler/icons-react'
+import { IconAlertTriangle, IconBrandWhatsapp, IconCalendarEvent, IconDroplet, IconHistory, IconRadar2, IconUserCheck } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { Cuadro, Fila, RadarDonantes, SelectorGrupos, TablaCitasHospital } from '../../compartido/maqueta'
@@ -7,11 +7,25 @@ import { Boton, Cargando, Cifra, Etiqueta, Filtros, MensajeError, Tarjeta, Vacio
 import { diaBolivia, fechaHora, mensajeDeError } from '../../compartido/utilidades'
 import { useSesion } from '../autenticacion/ContextoSesion'
 import { resumenAgendaHospital } from './agendaResumen'
-import { obtenerCitasHospital, obtenerIndicadoresHospital, obtenerSolicitudesHospital } from './api'
+import { obtenerCitasHospital, obtenerIndicadoresHospital, obtenerPerfilHospital, obtenerSolicitudesHospital } from './api'
 import { filtrarDonantesPorRadio, puntosRadarHospital, radiosDonantes, type RadioDonantes } from './radar'
 import { claveSolicitudesHospital, consultaDonantesCompatiblesHospital, solicitudUrgente, solicitudVigente } from './solicitudes'
 
 const tituloAgenda = 'Citas y donaciones de hoy'
+
+function enlaceWhatsApp(telefono: string | null | undefined) {
+  if (!telefono) return null
+
+  const compacto = telefono.replace(/[\s().-]/g, '')
+  const prefijoInternacional = /^(\+|00)/
+  const numero = compacto.replace(prefijoInternacional, '')
+  if (!/^[1-9]\d{7,14}$/.test(numero)) return null
+
+  const internacional = numero.length === 8 && !prefijoInternacional.test(compacto) ? `591${numero}` : numero
+  if (internacional.startsWith('591') && !/^591[1-9]\d{7}$/.test(internacional)) return null
+
+  return `https://wa.me/${internacional}`
+}
 
 function PaginaResumenHospital() {
   const { usuario } = useSesion()
@@ -20,6 +34,7 @@ function PaginaResumenHospital() {
   const [distancia, setDistancia] = useState<RadioDonantes>('5')
   const [filtroCitas, setFiltroCitas] = useState('todos')
 
+  const perfil = useQuery({ queryKey: ['hospital', 'perfil', usuario?.id], queryFn: obtenerPerfilHospital })
   const indicadores = useQuery({ queryKey: ['hospital', 'indicadores', usuario?.id], queryFn: obtenerIndicadoresHospital })
   const solicitudes = useQuery({ queryKey: claveSolicitudesHospital(usuario?.id), queryFn: obtenerSolicitudesHospital })
   const citas = useQuery({ queryKey: ['hospital', 'citas', usuario?.id], queryFn: obtenerCitasHospital })
@@ -41,9 +56,23 @@ function PaginaResumenHospital() {
   const agenda = resumenAgendaHospital(citas.data ?? [], diaBolivia(new Date(citas.dataUpdatedAt)))
   const cargandoDonantes = solicitudes.isPending || (solicitud !== undefined && coincidencias.isPending)
   const errorDonantes = solicitudes.error ?? coincidencias.error
+  const whatsapp = enlaceWhatsApp(perfil.data?.whatsapp)
 
   return (
     <div className="space-y-[18px]">
+      {whatsapp && (
+        <div className="flex justify-end">
+          <a
+            href={whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-borde bg-white px-3 py-1.5 text-xs font-semibold transition hover:bg-fondo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca"
+          >
+            <IconBrandWhatsapp size={17} aria-hidden="true" className="text-exito" />
+            Abrir WhatsApp
+          </a>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
         <Cifra
           titulo="Urgencias activas"
