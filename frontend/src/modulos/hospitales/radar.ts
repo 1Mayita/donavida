@@ -2,6 +2,20 @@ import type { PuntoRadar } from '../../compartido/maqueta'
 import type { DonanteCompatibleHospital, EmparejamientoHospital } from './api'
 
 const radianesPorGrado = Math.PI / 180
+export type RadioDonantes = '5' | '10' | 'todos'
+
+export const radiosDonantes: [RadioDonantes, string][] = [
+  ['5', '≤ 5 km'],
+  ['10', '≤ 10 km'],
+  ['todos', 'Todos'],
+]
+
+export function filtrarDonantesPorRadio(donantes: DonanteCompatibleHospital[], radio: RadioDonantes): DonanteCompatibleHospital[] {
+  if (radio === 'todos') return donantes
+
+  const limite = Number(radio)
+  return donantes.filter(({ distancia_km }) => distancia_km !== null && distancia_km <= limite)
+}
 
 // Cada tramo respeta los anillos de 2, 5 y 10 km de RadarDonantes.
 function radioEnRadar(distancia: number): number {
@@ -13,6 +27,7 @@ function radioEnRadar(distancia: number): number {
 export function puntosRadarHospital(
   hospital: EmparejamientoHospital['hospital'],
   donantes: DonanteCompatibleHospital[],
+  urgente = false,
 ): PuntoRadar[] {
   const latitudHospital = hospital.latitud * radianesPorGrado
 
@@ -30,7 +45,7 @@ export function puntosRadarHospital(
 
     return [{
       grupo: donante.tipo_sangre,
-      urgente: false,
+      urgente,
       x: 200 + radio * Math.sin(rumbo),
       y: 130 - radio * Math.cos(rumbo),
     }]

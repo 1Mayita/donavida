@@ -1,97 +1,136 @@
 import { useState } from 'react'
-import { IconAlertTriangle, IconCalendarEvent, IconCircleCheck, IconDroplet, IconRadar2, IconUserCheck } from '@tabler/icons-react'
-import { citasHospitalEjemplo, puntosRadarEjemplo } from '../../compartido/datosEjemplo'
-import { Cuadro, Fila, RadarDonantes, SelectorGrupos, TablaCitasHospital, type GrupoDisponible } from '../../compartido/maqueta'
-import { Boton, Cifra, Etiqueta, Filtros, Tarjeta } from '../../compartido/ui'
+import { IconAlertTriangle, IconCalendarEvent, IconDroplet, IconHistory, IconRadar2, IconUserCheck } from '@tabler/icons-react'
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
+import { Cuadro, Fila, RadarDonantes, SelectorGrupos, TablaCitasHospital } from '../../compartido/maqueta'
+import { Boton, Cargando, Cifra, Etiqueta, Filtros, MensajeError, Tarjeta, Vacio } from '../../compartido/ui'
+import { diaBolivia, fechaHora, mensajeDeError } from '../../compartido/utilidades'
+import { useSesion } from '../autenticacion/ContextoSesion'
+import { resumenAgendaHospital } from './agendaResumen'
+import { obtenerCitasHospital, obtenerIndicadoresHospital, obtenerSolicitudesHospital } from './api'
+import { filtrarDonantesPorRadio, puntosRadarHospital, radiosDonantes, type RadioDonantes } from './radar'
+import { claveSolicitudesHospital, consultaDonantesCompatiblesHospital, solicitudUrgente, solicitudVigente } from './solicitudes'
 
-// Hospital › Resumen (diseño de la maqueta).
-// DATOS DE EJEMPLO: conectar con GET /hospital/indicadores, /hospital/solicitudes, /hospital/citas
-// y /hospital/solicitudes/{id}/donantes-compatibles (funciones en ./api.ts).
-const grupos: GrupoDisponible[] = [
-  { codigo: 'O+', disponibles: 16, estado: 'Estable' },
-  { codigo: 'O-', disponibles: 4, estado: 'Crítico' },
-  { codigo: 'A+', disponibles: 11, estado: 'Estable' },
-  { codigo: 'A-', disponibles: 3, estado: 'Bajo' },
-  { codigo: 'B+', disponibles: 7, estado: 'Normal' },
-  { codigo: 'B-', disponibles: 2, estado: 'Crítico' },
-  { codigo: 'AB+', disponibles: 5, estado: 'Normal' },
-  { codigo: 'AB-', disponibles: 1, estado: 'Escaso' },
-]
-
-const urgentes = [
-  { grupo: 'O−', unidades: '2 u', titulo: 'Cirugía de urgencia', detalle: 'Trauma · hace 14 min', estado: '3 donantes en camino', ok: true, accion: 'Buscar donantes' },
-  { grupo: 'B−', unidades: '1 u', titulo: 'Atención materna', detalle: 'Hemorragia · hace 28 min', estado: '1 donante confirmado', ok: true, accion: 'Avisar de nuevo' },
-  { grupo: 'A−', unidades: '2 u', titulo: 'Traumatología', detalle: 'Hace 42 min', estado: '14 donantes avisados', ok: false, accion: 'Avisar de nuevo' },
-]
+const tituloAgenda = 'Citas y donaciones de hoy'
 
 function PaginaResumenHospital() {
-  const [grupo, setGrupo] = useState('O-')
-  const [distancia, setDistancia] = useState('5')
+  const { usuario } = useSesion()
+  const navegar = useNavigate()
+  const [grupoElegido, setGrupoElegido] = useState<string | null>(null)
+  const [distancia, setDistancia] = useState<RadioDonantes>('5')
   const [filtroCitas, setFiltroCitas] = useState('todos')
+
+  const indicadores = useQuery({ queryKey: ['hospital', 'indicadores', usuario?.id], queryFn: obtenerIndicadoresHospital })
+  const solicitudes = useQuery({ queryKey: claveSolicitudesHospital(usuario?.id), queryFn: obtenerSolicitudesHospital })
+  const citas = useQuery({ queryKey: ['hospital', 'citas', usuario?.id], queryFn: obtenerCitasHospital })
+
+  const vigentes = (solicitudes.data ?? []).filter((solicitud) => solicitudVigente(solicitud, solicitudes.dataUpdatedAt))
+  const urgentes = vigentes.filter(solicitudUrgente)
+  const gruposUrgentes = [...new Set(urgentes.map((solicitud) => solicitud.tipo_sangre.codigo.replace('-', '−')))]
+  const grupos = indicadores.data?.donaciones_por_tipo_sangre.map((tipo) => tipo.tipo_sangre) ?? []
+  const grupo = grupoElegido ?? urgentes[0]?.tipo_sangre.codigo ?? vigentes[0]?.tipo_sangre.codigo ?? ''
+  const grupoVisible = grupo.replace('-', '−')
+  const solicitud = urgentes.find(({ tipo_sangre }) => tipo_sangre.codigo === grupo)
+    ?? vigentes.find(({ tipo_sangre }) => tipo_sangre.codigo === grupo)
+
+  const coincidencias = useQuery(consultaDonantesCompatiblesHospital(usuario?.id, solicitud))
+  const donantes = filtrarDonantesPorRadio(coincidencias.data?.donantes ?? [], distancia)
+  const puntos = coincidencias.isSuccess && solicitud
+    ? puntosRadarHospital(coincidencias.data.hospital, donantes, solicitudUrgente(solicitud))
+    : []
+  const agenda = resumenAgendaHospital(citas.data ?? [], diaBolivia(new Date(citas.dataUpdatedAt)))
+  const cargandoDonantes = solicitudes.isPending || (solicitud !== undefined && coincidencias.isPending)
+  const errorDonantes = solicitudes.error ?? coincidencias.error
 
   return (
     <div className="space-y-[18px]">
       <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
-        <Cifra titulo="Urgencias activas" valor="3" extra={<Etiqueta tono="urgente">O−, B−</Etiqueta>} detalle="Necesitan donantes ya" icono={IconAlertTriangle} />
-        <Cifra titulo="Donantes aptos" valor="48" extra={<Etiqueta tono="exito">Cerca</Etiqueta>} detalle="Pasaron los 3 meses" icono={IconUserCheck} color="#16A34A" />
-        <Cifra titulo="Citas para hoy" valor="12" detalle="Donantes que vendrán" icono={IconCalendarEvent} color="#2563EB" />
-        <Cifra titulo="Donaciones hoy" valor="8" detalle="Bolsas recibidas" icono={IconDroplet} />
+        <Cifra
+          titulo="Urgencias activas"
+          valor={solicitudes.isSuccess ? urgentes.length : '—'}
+          extra={solicitudes.isSuccess && gruposUrgentes.length > 0 && <Etiqueta tono="urgente">{gruposUrgentes.join(', ')}</Etiqueta>}
+          detalle="Necesitan donantes ya"
+          icono={IconAlertTriangle}
+        />
+        <Cifra
+          titulo="Donantes aptos"
+          valor={coincidencias.isSuccess ? donantes.length : '—'}
+          extra={grupoVisible && <Etiqueta tono="exito">{grupoVisible}</Etiqueta>}
+          detalle="Para el grupo y la distancia elegidos"
+          icono={IconUserCheck}
+          color="#16A34A"
+        />
+        <Cifra titulo="Citas para hoy" valor={citas.isSuccess ? agenda.citas : '—'} detalle="Citas agendadas" icono={IconCalendarEvent} color="#2563EB" />
+        <Cifra titulo="Donaciones hoy" valor={citas.isSuccess ? agenda.donaciones : '—'} detalle="Donaciones válidas" icono={IconDroplet} />
       </div>
 
       <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-[1.5fr_1fr]">
         <div className="grid content-start gap-[18px]">
           <Tarjeta titulo="Selector rápido" subtitulo="Elige un grupo para buscar donantes" icono={IconDroplet}>
-            <SelectorGrupos grupos={grupos} elegido={grupo} alElegir={setGrupo} />
+            {indicadores.isPending && <Cargando texto="Cargando grupos sanguíneos..." />}
+            {indicadores.isError && <MensajeError>{mensajeDeError(indicadores.error)}</MensajeError>}
+            {indicadores.isSuccess && <SelectorGrupos grupos={grupos} elegido={grupo} alElegir={setGrupoElegido} />}
             <div className="mt-3.5 flex flex-wrap items-center gap-[18px] text-[13px] text-texto-suave">
-              <span>Distancia:</span>
-              <Filtros
-                opciones={[
-                  ['5', '≤ 5 km'],
-                  ['10', '≤ 10 km'],
-                  ['valle', 'Todo el valle'],
-                ]}
-                valor={distancia}
-                alCambiar={setDistancia}
-              />
+              <span>Distancia</span>
+              <Filtros opciones={radiosDonantes} valor={distancia} alCambiar={setDistancia} />
             </div>
           </Tarjeta>
 
-          <Tarjeta titulo="Solicitudes urgentes" icono={IconAlertTriangle} extra={<Etiqueta tono="urgente">3 pendientes</Etiqueta>}>
-            {urgentes.map((s) => (
-              <Fila key={s.titulo}>
-                <Cuadro tono={s.grupo === 'O−' ? 'solido' : 'suave'} className="flex-col leading-tight">
-                  {s.grupo}
-                  <small className="text-[10px] font-medium">{s.unidades}</small>
+          <Tarjeta
+            titulo="Solicitudes urgentes"
+            icono={IconAlertTriangle}
+            extra={solicitudes.isSuccess && <Etiqueta tono="urgente">{urgentes.length} {urgentes.length === 1 ? 'pendiente' : 'pendientes'}</Etiqueta>}
+          >
+            {solicitudes.isPending && <Cargando texto="Cargando solicitudes..." />}
+            {solicitudes.isError && <MensajeError>{mensajeDeError(solicitudes.error)}</MensajeError>}
+            {solicitudes.isSuccess && urgentes.length === 0 && <Vacio icono={IconAlertTriangle} titulo="No hay solicitudes urgentes activas" />}
+            {solicitudes.isSuccess && urgentes.map((urgente) => (
+              <Fila key={urgente.id}>
+                <Cuadro tono={urgente.prioridad === 'critica' ? 'solido' : 'suave'} className="flex-col leading-tight">
+                  {urgente.tipo_sangre.codigo.replace('-', '−')}
+                  <small className="text-[10px] font-medium">{urgente.unidades_requeridas} u</small>
                 </Cuadro>
                 <div className="min-w-0 flex-1">
-                  <b className="block">{s.titulo}</b>
-                  <small className="mt-0.5 block text-xs text-texto-suave">{s.detalle}</small>
-                  <small className={`mt-0.5 flex items-center gap-1 text-xs ${s.ok ? 'text-exito' : 'text-aviso'}`}>
-                    <IconCircleCheck size={14} />
-                    {s.estado}
+                  <b className="block truncate">{urgente.motivo ?? 'Solicitud de sangre'}</b>
+                  <small className="mt-0.5 block text-xs text-texto-suave">Vence el {fechaHora(urgente.fecha_limite)}</small>
+                  <small className="mt-0.5 block text-xs text-texto-suave">
+                    {urgente.unidades_confirmadas} de {urgente.unidades_requeridas} unidades confirmadas
                   </small>
                 </div>
-                <Boton variante={s.accion === 'Buscar donantes' ? 'principal' : 'borde'} pequeno>
-                  {s.accion}
+                <Boton variante="borde" pequeno onClick={() => navegar(`/hospital/donantes?solicitud=${urgente.id}`)}>
+                  Buscar donantes
                 </Boton>
               </Fila>
             ))}
           </Tarjeta>
         </div>
 
-        <Tarjeta titulo="Donantes cerca" subtitulo="Valle Central · Cochabamba" icono={IconRadar2} extra={<Etiqueta tono="exito">En vivo</Etiqueta>}>
-          <RadarDonantes puntos={puntosRadarEjemplo} />
-          <div className="mt-3.5 flex items-center justify-between text-[13px]">
-            <b>48 donantes aptos</b>
-            <span className="flex gap-3 text-xs">
-              <span className="text-marca">● Urgente</span>
-              <span className="text-exito">● Apto</span>
-            </span>
-          </div>
+        <Tarjeta titulo="Donantes cerca" subtitulo="Hasta 10 km del hospital en el radar" icono={IconRadar2}>
+          <RadarDonantes puntos={puntos} />
+          {cargandoDonantes && <Cargando texto="Buscando donantes compatibles..." />}
+          {errorDonantes && <div className="mt-3.5"><MensajeError>{mensajeDeError(errorDonantes)}</MensajeError></div>}
+          {solicitudes.isSuccess && !solicitud && (
+            <Vacio icono={IconRadar2} titulo={grupo ? 'No hay una solicitud activa para este grupo' : 'No hay solicitudes activas'} />
+          )}
+          {coincidencias.isSuccess && (
+            <div className="mt-3.5 flex items-center justify-between gap-2 text-[13px]">
+              <b>{puntos.length} {puntos.length === 1 ? 'donante en el radar' : 'donantes en el radar'}</b>
+              <span className="flex gap-3 text-xs">
+                <span className="text-marca">● Urgente</span>
+                <span className="text-exito">● Apto</span>
+              </span>
+            </div>
+          )}
         </Tarjeta>
       </div>
 
-      <TablaCitasHospital titulo="Citas y donaciones de hoy" filas={citasHospitalEjemplo} filtro={filtroCitas} alFiltrar={setFiltroCitas} />
+      {citas.isSuccess ? (
+        <TablaCitasHospital titulo={tituloAgenda} filas={agenda.filas} filtro={filtroCitas} alFiltrar={setFiltroCitas} soloConsulta />
+      ) : (
+        <Tarjeta titulo={tituloAgenda} icono={IconHistory}>
+          {citas.isPending ? <Cargando texto="Cargando agenda..." /> : <MensajeError>{mensajeDeError(citas.error)}</MensajeError>}
+        </Tarjeta>
+      )}
     </div>
   )
 }

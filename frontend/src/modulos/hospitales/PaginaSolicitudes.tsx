@@ -7,7 +7,7 @@ import { Boton, Cargando, Cifra, Etiqueta, Filtros, MensajeError, MensajeExito, 
 import { fechaHora, mensajeDeError } from '../../compartido/utilidades'
 import { useSesion } from '../autenticacion/ContextoSesion'
 import { cancelarSolicitudHospital, obtenerSolicitudesHospital, prioridadesSolicitud, type SolicitudHospital } from './api'
-import { claveSolicitudesHospital, solicitudVigente } from './solicitudes'
+import { claveSolicitudesHospital, solicitudUrgente, solicitudVigente } from './solicitudes'
 import VentanaSolicitud from './VentanaSolicitud'
 
 type Filtro = 'todas' | 'urgentes' | 'completadas'
@@ -25,7 +25,7 @@ const estados = {
 function estadoVisible(solicitud: SolicitudHospital, fechaConsulta: number): keyof typeof estados {
   if (solicitud.estado !== 'abierta') return solicitud.estado
   if (!solicitudVigente(solicitud, fechaConsulta)) return 'vencida'
-  return solicitud.prioridad === 'alta' || solicitud.prioridad === 'critica' ? 'urgente' : 'normal'
+  return solicitudUrgente(solicitud) ? 'urgente' : 'normal'
 }
 
 function PaginaSolicitudes() {

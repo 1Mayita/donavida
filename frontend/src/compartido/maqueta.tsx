@@ -11,7 +11,7 @@ import {
   IconHeart,
   type Icon,
 } from '@tabler/icons-react'
-import { Boton, Etiqueta, Filtros, GrupoSangre, Tabla, Tarjeta } from './ui'
+import { Boton, Etiqueta, Filtros, GrupoSangre, Tabla, Tarjeta, Vacio } from './ui'
 
 // Piezas visuales de las maquetas (docs/diseno/maquetas.html) que se repiten en varias pantallas.
 // Reciben los datos por props: cada integrante les pasa los datos de la API.
@@ -109,28 +109,23 @@ export function Detalle({ icono: IconoDetalle, children }: { icono: Icon; childr
 
 // ---------- Selector de grupo sanguíneo (Hospital › Resumen) ----------
 
-export interface GrupoDisponible {
-  codigo: string
-  disponibles: number
-  estado: 'Estable' | 'Crítico' | 'Bajo' | 'Normal' | 'Escaso'
-}
-
-export function SelectorGrupos({ grupos, elegido, alElegir }: { grupos: GrupoDisponible[]; elegido: string; alElegir: (codigo: string) => void }) {
+export function SelectorGrupos({ grupos, elegido, alElegir }: { grupos: string[]; elegido: string; alElegir: (codigo: string) => void }) {
   return (
     <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-      {grupos.map((g) => {
-        const activo = g.codigo === elegido
-        const critico = g.estado === 'Crítico'
+      {grupos.map((codigo) => {
+        const activo = codigo === elegido
         return (
           <button
-            key={g.codigo}
-            onClick={() => alElegir(g.codigo)}
+            key={codigo}
+            type="button"
+            aria-pressed={activo}
+            onClick={() => alElegir(codigo)}
             className={`rounded-xl px-1 py-2.5 text-center transition ${
-              activo ? 'bg-marca text-white' : critico ? 'bg-marca-suave text-marca' : 'bg-fondo hover:bg-borde'
+              activo ? 'bg-marca text-white' : 'bg-fondo hover:bg-borde'
             }`}
           >
-            <b className="block text-base">{g.codigo.replace('-', '−')}</b>
-            <span className={`text-[11px] ${activo ? 'text-white' : critico ? 'text-marca' : 'text-texto-suave'}`}>{g.disponibles} disp.</span>
+            <b className="block text-base">{codigo.replace('-', '−')}</b>
+            <span className={`text-[11px] ${activo ? 'text-white' : 'text-texto-suave'}`} title="Sin datos de unidades disponibles">—</span>
           </button>
         )
       })}
@@ -148,11 +143,7 @@ export interface PuntoRadar {
   apto?: boolean
 }
 
-export function RadarDonantes({ puntos, mostrarOrientacion = false }: { puntos: PuntoRadar[]; mostrarOrientacion?: boolean }) {
-  const referencias = mostrarOrientacion
-    ? ['Noroeste', 'Noreste', 'Suroeste', 'Sureste']
-    : ['Tiquipaya', 'Sacaba', 'Quillacollo', 'Cercado Sur']
-
+export function RadarDonantes({ puntos }: { puntos: PuntoRadar[] }) {
   return (
     <svg viewBox="0 0 400 260" className="w-full rounded-2xl bg-fondo" role="img" aria-label="Radar de donantes alrededor del hospital">
       <circle cx="200" cy="130" r="110" fill="none" stroke="#E5E7EB" />
@@ -176,20 +167,23 @@ export function RadarDonantes({ puntos, mostrarOrientacion = false }: { puntos: 
           </g>
         )
       })}
-      <text x="16" y="24" fontSize="11" fill="#6B7280">{referencias[0]}</text>
-      <text x="384" y="24" fontSize="11" fill="#6B7280" textAnchor="end">{referencias[1]}</text>
-      <text x="16" y="248" fontSize="11" fill="#6B7280">{referencias[2]}</text>
-      <text x="384" y="248" fontSize="11" fill="#6B7280" textAnchor="end">{referencias[3]}</text>
+      <text x="16" y="24" fontSize="11" fill="#6B7280">Noroeste</text>
+      <text x="384" y="24" fontSize="11" fill="#6B7280" textAnchor="end">Noreste</text>
+      <text x="16" y="248" fontSize="11" fill="#6B7280">Suroeste</text>
+      <text x="384" y="248" fontSize="11" fill="#6B7280" textAnchor="end">Sureste</text>
     </svg>
   )
 }
 
 // ---------- Tabla de citas del hospital (Resumen y Citas y donaciones) ----------
 
-export type EstadoCitaHospital = 'En camino' | 'En triaje' | 'Donó' | 'Sin respuesta'
+export type EstadoCitaHospital =
+  | 'En camino' | 'En triaje' | 'Donó' | 'Sin respuesta'
+  | 'Pendiente' | 'Confirmada' | 'Asistió' | 'No asistió' | 'Cancelada'
 
 export interface FilaCitaHospital {
-  paciente: string
+  id?: number
+  origen: string
   servicio: string
   grupo: string
   donante: string
@@ -198,11 +192,20 @@ export interface FilaCitaHospital {
   estado: EstadoCitaHospital
 }
 
-const estiloCita: Record<EstadoCitaHospital, { tono: 'info' | 'aviso' | 'exito' | 'urgente'; accion: string; variante: 'principal' | 'exito' | 'secundario' | 'borde' }> = {
+const estiloCita: Record<EstadoCitaHospital, {
+  tono: 'info' | 'aviso' | 'exito' | 'urgente' | 'neutro'
+  accion?: string
+  variante?: 'principal' | 'exito' | 'secundario' | 'borde'
+}> = {
   'En camino': { tono: 'info', accion: 'Confirmar llegada', variante: 'principal' },
   'En triaje': { tono: 'aviso', accion: 'Registrar donación', variante: 'exito' },
   Donó: { tono: 'exito', accion: 'Ver ficha', variante: 'secundario' },
   'Sin respuesta': { tono: 'urgente', accion: 'Avisar de nuevo', variante: 'borde' },
+  Pendiente: { tono: 'aviso' },
+  Confirmada: { tono: 'info' },
+  'Asistió': { tono: 'exito' },
+  'No asistió': { tono: 'aviso' },
+  Cancelada: { tono: 'neutro' },
 }
 
 export function TablaCitasHospital({
@@ -210,11 +213,13 @@ export function TablaCitasHospital({
   filas,
   filtro,
   alFiltrar,
+  soloConsulta = false,
 }: {
   titulo: string
   filas: FilaCitaHospital[]
   filtro: string
   alFiltrar: (valor: string) => void
+  soloConsulta?: boolean
 }) {
   const visibles = filtro === 'todos' ? filas : filas.filter((f) => f.estado === filtro)
   return (
@@ -224,7 +229,12 @@ export function TablaCitasHospital({
       icono={IconHistory}
       extra={
         <Filtros
-          opciones={[
+          opciones={soloConsulta ? [
+            ['todos', 'Todos'],
+            ['Confirmada', 'Confirmadas'],
+            ['Asistió', 'Asistieron'],
+            ['Donó', 'Donaron'],
+          ] : [
             ['todos', 'Todos'],
             ['En camino', 'En camino'],
             ['En triaje', 'En triaje'],
@@ -235,35 +245,37 @@ export function TablaCitasHospital({
         />
       }
     >
-      <Tabla columnas={['Paciente', 'Grupo', 'Donante', 'Hora', 'Estado', 'Acción']}>
-        {visibles.map((f) => {
-          const estilo = estiloCita[f.estado]
-          return (
-            <tr key={f.paciente}>
-              <td>
-                <b>{f.paciente}</b>
-                <small className="mt-0.5 block text-xs text-texto-suave">{f.servicio}</small>
-              </td>
-              <td>
-                <GrupoTabla codigo={f.grupo} />
-              </td>
-              <td>
-                <b>{f.donante}</b>
-                <small className="mt-0.5 block text-xs text-texto-suave">{f.detalleDonante}</small>
-              </td>
-              <td>{f.hora}</td>
-              <td>
-                <Etiqueta tono={estilo.tono}>{f.estado}</Etiqueta>
-              </td>
-              <td>
-                <Boton variante={estilo.variante} pequeno>
-                  {estilo.accion}
-                </Boton>
-              </td>
-            </tr>
-          )
-        })}
-      </Tabla>
+      {visibles.length === 0 ? (
+        <Vacio icono={IconHistory} titulo={filtro === 'todos' ? 'No hay citas ni donaciones para hoy' : 'No hay registros para este filtro'} />
+      ) : (
+        <Tabla columnas={[soloConsulta ? 'Origen' : 'Paciente', 'Grupo', 'Donante', 'Hora', 'Estado', 'Acción']}>
+          {visibles.map((f) => {
+            const estilo = estiloCita[f.estado]
+            return (
+              <tr key={f.id ?? f.origen}>
+                <td>
+                  <b>{f.origen}</b>
+                  <small className="mt-0.5 block text-xs text-texto-suave">{f.servicio}</small>
+                </td>
+                <td>
+                  <GrupoTabla codigo={f.grupo} />
+                </td>
+                <td>
+                  <b>{f.donante}</b>
+                  {f.detalleDonante && <small className="mt-0.5 block text-xs text-texto-suave">{f.detalleDonante}</small>}
+                </td>
+                <td>{f.hora}</td>
+                <td>
+                  <Etiqueta tono={estilo.tono}>{f.estado}</Etiqueta>
+                </td>
+                <td>
+                  {!soloConsulta && estilo.accion ? <Boton variante={estilo.variante} pequeno>{estilo.accion}</Boton> : '—'}
+                </td>
+              </tr>
+            )
+          })}
+        </Tabla>
+      )}
     </Tarjeta>
   )
 }

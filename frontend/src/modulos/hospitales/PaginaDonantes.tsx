@@ -1,22 +1,21 @@
 import { useState } from 'react'
 import { IconMap2, IconUsers } from '@tabler/icons-react'
-import { skipToken, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { GrupoTabla, Iniciales, RadarDonantes } from '../../compartido/maqueta'
 import { Cargando, Etiqueta, Filtros, MensajeError, Selector, Tabla, Tarjeta, Vacio } from '../../compartido/ui'
 import { fechaHora, mensajeDeError } from '../../compartido/utilidades'
 import { useSesion } from '../autenticacion/ContextoSesion'
-import { obtenerDonantesCompatiblesHospital, obtenerSolicitudesHospital } from './api'
-import { puntosRadarHospital } from './radar'
-import { claveSolicitudesHospital, solicitudVigente } from './solicitudes'
+import { obtenerSolicitudesHospital } from './api'
+import { filtrarDonantesPorRadio, puntosRadarHospital, radiosDonantes, type RadioDonantes } from './radar'
+import { claveSolicitudesHospital, consultaDonantesCompatiblesHospital, solicitudVigente } from './solicitudes'
 
-type Distancia = '5' | '10' | 'todos'
 const formatoDistancia = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 3 })
 
 function PaginaDonantes() {
   const { usuario } = useSesion()
   const [parametros, setParametros] = useSearchParams()
-  const [distancia, setDistancia] = useState<Distancia>('5')
+  const [distancia, setDistancia] = useState<RadioDonantes>('5')
   const solicitudes = useQuery({
     queryKey: claveSolicitudesHospital(usuario?.id),
     queryFn: obtenerSolicitudesHospital,
@@ -25,18 +24,13 @@ function PaginaDonantes() {
   const elegida = parametros.get('solicitud')
   const solicitud = elegida === null ? activas[0] : activas.find((activa) => String(activa.id) === elegida)
   const solicitudId = solicitud?.id
-  const coincidencias = useQuery({
-    queryKey: ['hospital', 'donantes-compatibles', usuario?.id, solicitudId, solicitud?.tipo_sangre.id],
-    queryFn: solicitudId === undefined ? skipToken : ({ signal }) => obtenerDonantesCompatiblesHospital(solicitudId, signal),
-  })
+  const coincidencias = useQuery(consultaDonantesCompatiblesHospital(usuario?.id, solicitud))
 
   if (solicitudes.isPending) return <Cargando texto="Cargando solicitudes..." />
   if (solicitudes.isError) return <MensajeError>{mensajeDeError(solicitudes.error)}</MensajeError>
 
   const donantes = coincidencias.data?.donantes ?? []
-  const visibles = distancia === 'todos'
-    ? donantes
-    : donantes.filter((donante) => donante.distancia_km !== null && donante.distancia_km <= Number(distancia))
+  const visibles = filtrarDonantesPorRadio(donantes, distancia)
   const puntos = coincidencias.isSuccess ? puntosRadarHospital(coincidencias.data.hospital, visibles) : []
   const grupo = solicitud?.tipo_sangre.codigo.replace('-', '−')
 
@@ -57,11 +51,7 @@ function PaginaDonantes() {
         icono={IconUsers}
         extra={
           <Filtros
-            opciones={[
-              ['5', '≤ 5 km'],
-              ['10', '≤ 10 km'],
-              ['todos', 'Todos'],
-            ]}
+            opciones={radiosDonantes}
             valor={distancia}
             alCambiar={setDistancia}
           />
@@ -107,7 +97,7 @@ function PaginaDonantes() {
       </Tarjeta>
 
       <Tarjeta titulo="Mapa" subtitulo="Hasta 10 km del hospital" icono={IconMap2}>
-        <RadarDonantes puntos={puntos} mostrarOrientacion />
+        <RadarDonantes puntos={puntos} />
       </Tarjeta>
     </div>
   )

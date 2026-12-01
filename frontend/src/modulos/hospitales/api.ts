@@ -46,12 +46,13 @@ export interface CitaHospital {
   fecha_hora: string
   estado: 'pendiente' | 'confirmada' | 'asistio' | 'no_asistio' | 'cancelada'
   donante: { apellidos: string; usuario: { nombre: string }; tipo_sangre: { codigo: string } }
-  solicitud: { id: number } | null
+  solicitud: { id: number; motivo: string | null; tipo_sangre: { codigo: string } } | null
   campana: { id: number; nombre: string } | null
+  donacion: { fecha_donacion: string; volumen_ml: number; estado: 'valida' | 'anulada' } | null
 }
 
 export async function obtenerIndicadoresHospital(): Promise<Indicadores> {
-  const respuesta = await clienteApi.get('/hospital/indicadores')
+  const respuesta = await clienteApi.get<{ indicadores: Indicadores }>('/hospital/indicadores')
   return respuesta.data.indicadores
 }
 
@@ -79,6 +80,6 @@ export async function obtenerDonantesCompatiblesHospital(id: number, signal?: Ab
 }
 
 export async function obtenerCitasHospital(): Promise<CitaHospital[]> {
-  const respuesta = await clienteApi.get('/hospital/citas')
+  const respuesta = await clienteApi.get<{ citas: CitaHospital[] }>('/hospital/citas')
   return respuesta.data.citas
 }
