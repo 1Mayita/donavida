@@ -182,7 +182,7 @@ export function RadarDonantes({ puntos }: { puntos: PuntoRadar[] }) {
 
 // ---------- Tabla de citas del hospital (Resumen y Citas y donaciones) ----------
 
-export type EstadoCitaHospital = 'En camino' | 'En triaje' | 'Donó' | 'Sin respuesta'
+export type EstadoCitaHospital = 'En camino' | 'En triaje' | 'Donó' | 'Sin respuesta' | 'Pendiente' | 'No asistió' | 'Cancelada'
 
 export interface FilaCitaHospital {
   paciente: string
@@ -192,13 +192,18 @@ export interface FilaCitaHospital {
   detalleDonante: string
   hora: string
   estado: EstadoCitaHospital
+  id?: number
+  estadoApi?: 'pendiente' | 'confirmada' | 'asistio' | 'no_asistio' | 'cancelada'
 }
 
-const estiloCita: Record<EstadoCitaHospital, { tono: 'info' | 'aviso' | 'exito' | 'urgente'; accion: string; variante: 'principal' | 'exito' | 'secundario' | 'borde' }> = {
+const estiloCita: Record<EstadoCitaHospital, { tono: 'info' | 'aviso' | 'exito' | 'urgente' | 'neutro'; accion: string; variante: 'principal' | 'exito' | 'secundario' | 'borde' }> = {
   'En camino': { tono: 'info', accion: 'Confirmar llegada', variante: 'principal' },
   'En triaje': { tono: 'aviso', accion: 'Registrar donación', variante: 'exito' },
   Donó: { tono: 'exito', accion: 'Ver ficha', variante: 'secundario' },
   'Sin respuesta': { tono: 'urgente', accion: 'Avisar de nuevo', variante: 'borde' },
+  Pendiente: { tono: 'aviso', accion: 'Marcar asistencia', variante: 'principal' },
+  'No asistió': { tono: 'urgente', accion: '', variante: 'borde' },
+  Cancelada: { tono: 'neutro', accion: '', variante: 'borde' },
 }
 
 export function TablaCitasHospital({
@@ -206,11 +211,13 @@ export function TablaCitasHospital({
   filas,
   filtro,
   alFiltrar,
+  alActuar,
 }: {
   titulo: string
   filas: FilaCitaHospital[]
   filtro: string
   alFiltrar: (valor: string) => void
+  alActuar?: (fila: FilaCitaHospital) => void
 }) {
   const visibles = filtro === 'todos' ? filas : filas.filter((f) => f.estado === filtro)
   return (
@@ -224,6 +231,7 @@ export function TablaCitasHospital({
             ['todos', 'Todos'],
             ['En camino', 'En camino'],
             ['En triaje', 'En triaje'],
+            ['Pendiente', 'Pendientes'],
             ['Donó', 'Donaron'],
           ]}
           valor={filtro}
@@ -235,7 +243,7 @@ export function TablaCitasHospital({
         {visibles.map((f) => {
           const estilo = estiloCita[f.estado]
           return (
-            <tr key={f.paciente}>
+            <tr key={f.id ?? `${f.paciente}-${f.donante}-${f.hora}`}>
               <td>
                 <b>{f.paciente}</b>
                 <small className="mt-0.5 block text-xs text-texto-suave">{f.servicio}</small>
@@ -252,7 +260,7 @@ export function TablaCitasHospital({
                 <Etiqueta tono={estilo.tono}>{f.estado}</Etiqueta>
               </td>
               <td>
-                <Boton variante={estilo.variante} pequeno>
+              <Boton variante={estilo.variante} pequeno disabled={!alActuar || !f.id || !estilo.accion} onClick={() => alActuar?.(f)}>
                   {estilo.accion}
                 </Boton>
               </td>
@@ -267,6 +275,7 @@ export function TablaCitasHospital({
 // ---------- Tarjetas de campañas (Administrador, Hospital y Donante) ----------
 
 export interface CampanaTarjeta {
+  id?: number
   mes: string
   dia: string
   nombre: string
@@ -277,11 +286,11 @@ export interface CampanaTarjeta {
   cupos: number
 }
 
-export function TarjetasCampanas({ campanas, modo }: { campanas: CampanaTarjeta[]; modo: 'administrador' | 'hospital' | 'donante' }) {
+export function TarjetasCampanas({ campanas, modo, alAccionar }: { campanas: CampanaTarjeta[]; modo: 'administrador' | 'hospital' | 'donante'; alAccionar?: (campana: CampanaTarjeta) => void }) {
   return (
     <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">
       {campanas.map((c) => (
-        <div key={c.nombre} className="rounded-2xl border border-borde bg-white p-5">
+        <div key={c.id ?? c.nombre} className="rounded-2xl border border-borde bg-white p-5">
           <div className="flex items-start justify-between">
             <CajaFecha mes={c.mes} dia={c.dia} tamano="lg" />
             {modo === 'donante' || modo === 'hospital' ? (
@@ -299,8 +308,8 @@ export function TarjetasCampanas({ campanas, modo }: { campanas: CampanaTarjeta[
             <span>{c.cupos} cupos</span>
           </div>
           <Progreso porcentaje={(c.inscritos / c.cupos) * 100} color="bg-marca" ancho="w-full" />
-          <Boton variante={modo === 'donante' ? 'principal' : 'secundario'} className="mt-3.5 w-full">
-            {modo === 'donante' ? 'Inscribirme' : modo === 'administrador' ? 'Revisar' : 'Ver inscritos'}
+          <Boton variante={modo === 'donante' ? 'principal' : 'secundario'} className="mt-3.5 w-full" disabled={!alAccionar} onClick={() => alAccionar?.(c)}>
+            {modo === 'donante' ? 'Inscribirme' : modo === 'administrador' ? 'Revisar' : 'Gestionar'}
           </Boton>
         </div>
       ))}
