@@ -104,7 +104,7 @@ function PaginaSolicitudes() {
 | Donante | Historial | `modulos/donantes/PaginaHistorial.tsx` | Ejemplo (Maya: su lógica está en `componentes/HistorialDonaciones.tsx`) | Maya |
 | Donante | Mi perfil | `modulos/donantes/PaginaPerfil.tsx` | Ejemplo (Maya: su lógica está en `componentes/FormularioPerfil.tsx`, `MapaUbicacion.tsx`, `TarjetaPuedoDonar.tsx`) | Maya |
 
-Los numeritos rojos del menú y el botón rojo de arriba están en `src/compartido/menus.ts` (`insignia` y `accion`); también son de ejemplo.
+El botón rojo de arriba está en `src/compartido/menus.ts` (`accion`). Los numeritos rojos del menú son reales y se calculan en `src/compartido/DisenoPanel.tsx`: solicitudes activas (hospital), hospitales sin validar (administrador) y solicitudes compatibles (donante).
 
 ## 7. Cuentas para probar
 

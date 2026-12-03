@@ -64,7 +64,7 @@ class CampanasIndicadoresApiTest extends Modulo4TestCase
         $this->postJson('/api/hospital/campanas', $this->datosCampana(['hora_fin' => '12:00']))->assertUnprocessable();
         $this->postJson('/api/hospital/campanas', $this->datosCampana(['hora_fin' => '13:00']))->assertUnprocessable();
         $this->postJson('/api/hospital/campanas', $this->datosCampana(['estado' => 'finalizada']))->assertUnprocessable();
-        $this->patchJson('/api/hospital/campanas/'.$this->campana()->id, ['hora_inicio' => '14:00'])->assertUnprocessable();
+        $this->patchJson('/api/hospital/campanas/'.$this->campana()->id, ['hora_inicio' => '18:00'])->assertUnprocessable(); // después del cierre (17:00 UTC)
     }
 
     public function test_cupos_no_bajan_de_reservas_ni_se_cambia_su_horario_o_lugar(): void
