@@ -1,57 +1,109 @@
 import { useState } from 'react'
 import { IconBuildingHospital, IconDroplet, IconNavigation } from '@tabler/icons-react'
 import { Cuadro, Fila } from '../../compartido/maqueta'
-import { Boton, Etiqueta, Filtros, Tarjeta } from '../../compartido/ui'
+import { Boton, Cargando, Etiqueta, Filtros, MensajeError, Tarjeta, Vacio } from '../../compartido/ui'
+import { fechaHora, mensajeDeError } from '../../compartido/utilidades'
+import VentanaAgendar from './componentes/VentanaAgendar'
+import type { SolicitudParaDonante } from './apiPortal'
+import { useBloqueoReserva, usePerfilDonante, useSolicitudesDonante } from './consultas'
+import { distanciaAlHospital, esUrgente, ordenarPorPrioridad, textoDistancia, unidadesQueFaltan } from './logica'
 
-// Donante › Solicitudes (diseño de la maqueta).
-// DATOS DE EJEMPLO: conectar con GET /donante/solicitudes y "Aceptar" con POST /donante/citas
-// (obtenerSolicitudesDonante ya está en ./apiPortal.ts).
-const ejemplo = [
-  { hospital: 'Hospital Clínico Viedma', detalle: 'Cirugía de urgencia · 2 unidades', distancia: '3.1 km', urgente: true },
-  { hospital: 'Hospital Materno Germán Urquidi', detalle: 'Atención materna · 1 unidad', distancia: '5.4 km', urgente: true },
-  { hospital: 'Hospital del Norte', detalle: 'Jornada voluntaria · 6 unidades', distancia: '8.0 km', urgente: false },
-]
+// Donante › Solicitudes
+// GET /donante/solicitudes: solo llegan las solicitudes abiertas compatibles con su tipo de sangre.
+// "Aceptar" abre la ventana para elegir horario y crea la cita con POST /donante/citas.
+
+type Filtro = 'todas' | 'urgentes' | 'cerca'
+
+const KM_CERCA = 5
 
 function PaginaSolicitudesDonante() {
-  const [filtro, setFiltro] = useState('todas')
-  const visibles = filtro === 'urgentes' ? ejemplo.filter((s) => s.urgente) : ejemplo
+  const [filtro, setFiltro] = useState<Filtro>('todas')
+  const [elegida, setElegida] = useState<SolicitudParaDonante | null>(null)
+  const solicitudes = useSolicitudesDonante()
+  const perfil = usePerfilDonante()
+  const bloqueo = useBloqueoReserva()
+
+  const conDistancia = ordenarPorPrioridad(solicitudes.data ?? []).map((solicitud) => ({
+    solicitud,
+    km: distanciaAlHospital(perfil.data, solicitud.hospital),
+  }))
+
+  let visibles = conDistancia
+  if (filtro === 'urgentes') visibles = conDistancia.filter(({ solicitud }) => esUrgente(solicitud))
+  if (filtro === 'cerca') {
+    visibles = conDistancia.filter(({ km }) => km !== null && km <= KM_CERCA).sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
+  }
 
   return (
-    <Tarjeta
-      titulo="Hospitales que necesitan tu ayuda"
-      subtitulo="Solo ves las que puedes atender"
-      icono={IconDroplet}
-      extra={
-        <Filtros
-          opciones={[
-            ['todas', 'Todas'],
-            ['urgentes', 'Urgentes'],
-            ['cerca', 'Cerca'],
-          ]}
-          valor={filtro}
-          alCambiar={setFiltro}
-        />
-      }
-    >
-      {visibles.map((s) => (
-        <Fila key={s.hospital}>
-          <Cuadro tono={s.urgente ? 'solido' : 'neutro'}>
-            <IconBuildingHospital size={20} />
-          </Cuadro>
-          <div className="min-w-0 flex-1">
-            <b className="block">{s.hospital}</b>
-            <small className="mt-0.5 block text-xs text-texto-suave">{s.detalle}</small>
+    <>
+      <Tarjeta
+        titulo="Hospitales que necesitan tu ayuda"
+        subtitulo="Solo ves las que puedes atender"
+        icono={IconDroplet}
+        extra={
+          <Filtros
+            opciones={[
+              ['todas', 'Todas'],
+              ['urgentes', 'Urgentes'],
+              ['cerca', 'Cerca'],
+            ]}
+            valor={filtro}
+            alCambiar={setFiltro}
+          />
+        }
+      >
+        {bloqueo && (
+          <div className="mb-4">
+            <MensajeError>{bloqueo}</MensajeError>
           </div>
-          <Etiqueta punto={false}>
-            <IconNavigation size={12} /> {s.distancia}
-          </Etiqueta>
-          {s.urgente ? <Etiqueta tono="urgente">Urgente</Etiqueta> : <Etiqueta>Normal</Etiqueta>}
-          <Boton variante={s.urgente ? 'principal' : 'borde'} pequeno>
-            Aceptar
-          </Boton>
-        </Fila>
-      ))}
-    </Tarjeta>
+        )}
+
+        {solicitudes.isLoading && <Cargando />}
+        {solicitudes.isError && <MensajeError>{mensajeDeError(solicitudes.error)}</MensajeError>}
+
+        {solicitudes.isSuccess && visibles.length === 0 && (
+          <Vacio
+            icono={IconDroplet}
+            titulo={filtro === 'todas' ? 'No hay solicitudes para tu grupo' : 'Nada con este filtro'}
+            texto={
+              filtro === 'cerca' && perfil.data?.latitud === null
+                ? 'Marca tu ubicación en Mi perfil para ver las que están cerca.'
+                : 'Te avisaremos cuando un hospital necesite tu sangre.'
+            }
+          />
+        )}
+
+        {visibles.map(({ solicitud, km }) => {
+          const urgente = esUrgente(solicitud)
+          const faltan = unidadesQueFaltan(solicitud)
+          return (
+            <Fila key={solicitud.id}>
+              <Cuadro tono={urgente ? 'solido' : 'neutro'}>
+                <IconBuildingHospital size={20} />
+              </Cuadro>
+              <div className="min-w-0 flex-1">
+                <b className="block">{solicitud.hospital.razon_social}</b>
+                <small className="mt-0.5 block text-xs text-texto-suave">
+                  {solicitud.motivo ?? 'Necesita donantes'} · {faltan} {faltan === 1 ? 'unidad' : 'unidades'} · hasta{' '}
+                  {fechaHora(solicitud.fecha_limite)}
+                </small>
+              </div>
+              {km !== null && (
+                <Etiqueta punto={false}>
+                  <IconNavigation size={12} /> {textoDistancia(km)}
+                </Etiqueta>
+              )}
+              {urgente ? <Etiqueta tono="urgente">Urgente</Etiqueta> : <Etiqueta>Normal</Etiqueta>}
+              <Boton variante={urgente ? 'principal' : 'borde'} pequeno disabled={bloqueo !== null} onClick={() => setElegida(solicitud)}>
+                Aceptar
+              </Boton>
+            </Fila>
+          )
+        })}
+      </Tarjeta>
+
+      {elegida && <VentanaAgendar origen={{ tipo: 'solicitud', solicitud: elegida }} alCerrar={() => setElegida(null)} />}
+    </>
   )
 }
 
