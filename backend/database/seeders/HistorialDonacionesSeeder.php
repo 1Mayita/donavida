@@ -61,7 +61,9 @@ class HistorialDonacionesSeeder extends Seeder
                     'cita_id' => $cita->id,
                     'donante_id' => $donante->id,
                     'fecha_donacion' => $fecha,
+                    'tipo' => 'sangre_total',
                     'volumen_ml' => 450,
+                    'atendido_por' => 'Lic. Personal Demo',   // dato de prueba
                     'estado' => 'valida',
                 ]);
             }

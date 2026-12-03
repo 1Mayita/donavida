@@ -1,8 +1,11 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { IconCirclePlus, IconDroplet, IconLogout } from '@tabler/icons-react'
+import { useQuery } from '@tanstack/react-query'
 import { Boton } from './ui'
 import Campanita from '../modulos/autenticacion/Campanita'
 import { useSesion } from '../modulos/autenticacion/ContextoSesion'
+import { obtenerSolicitudesHospital } from '../modulos/hospitales/api'
+import { claveSolicitudesHospital, solicitudVigente } from '../modulos/hospitales/solicitudes'
 import { menus } from './menus'
 
 // Módulo 1 (Mayerli): diseño general de los paneles.
@@ -10,9 +13,17 @@ import { menus } from './menus'
 function DisenoPanel() {
   const { usuario, cerrarSesion } = useSesion()
   const { pathname } = useLocation()
+  const solicitudesHospital = useQuery({
+    queryKey: claveSolicitudesHospital(usuario?.id),
+    queryFn: obtenerSolicitudesHospital,
+    enabled: usuario?.rol.nombre === 'hospital',
+  })
 
   if (usuario === null) return null
 
+  const solicitudesActivas = solicitudesHospital.data?.filter((solicitud) =>
+    solicitudVigente(solicitud, solicitudesHospital.dataUpdatedAt),
+  ).length
   const menu = menus[usuario.rol.nombre]
   const actual = menu.opciones.find((opcion) => opcion.ruta === pathname) ?? menu.opciones[0]
   const IconoRol = menu.icono
@@ -56,6 +67,7 @@ function DisenoPanel() {
         <nav className="space-y-1">
           {menu.opciones.map((opcion) => {
             const IconoOpcion = opcion.icono
+            const insignia = opcion.ruta === '/hospital/solicitudes' ? solicitudesActivas || undefined : opcion.insignia
             return (
               <NavLink
                 key={opcion.ruta}
@@ -71,13 +83,13 @@ function DisenoPanel() {
                   <>
                     <IconoOpcion size={20} />
                     {opcion.texto}
-                    {opcion.insignia !== undefined && (
+                    {insignia !== undefined && (
                       <span
                         className={`ml-auto rounded-full px-[7px] py-px text-[11px] ${
                           isActive ? 'bg-white text-marca-oscuro' : 'bg-marca-oscuro text-white'
                         }`}
                       >
-                        {opcion.insignia}
+                        {insignia}
                       </span>
                     )}
                   </>

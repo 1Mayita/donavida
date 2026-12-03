@@ -90,7 +90,7 @@ function PaginaCampanasHospital() {
       {guardar.isSuccess && <MensajeExito>La campaña se guardó correctamente.</MensajeExito>}
       {cancelar.isSuccess && <MensajeExito>La campaña se canceló.</MensajeExito>}
       <div className="flex justify-end"><Boton variante="principal" onClick={() => abrirFormulario()}>Crear campaña</Boton></div>
-      {tarjetas.length ? <TarjetasCampanas campanas={tarjetas} modo="hospital" alAccionar={(tarjeta) => {
+      {tarjetas.length ? <TarjetasCampanas campanas={tarjetas} modo="hospital" alPulsar={(tarjeta) => {
         const campana = campanas.data?.find((registro) => registro.id === tarjeta.id)
         if (campana) abrirFormulario(campana)
       }} /> : <p className="rounded-2xl border border-borde bg-white p-6 text-sm text-texto-suave">No tienes campañas activas. Crea una para comenzar.</p>}

@@ -38,7 +38,7 @@ function PaginaCitas() {
     return {
       id: cita.id,
       estadoApi: cita.estado,
-      paciente: cita.solicitud?.motivo?.trim() || cita.campana?.nombre || `Cita ${cita.id}`,
+      origen: cita.solicitud?.motivo?.trim() || cita.campana?.nombre || `Cita ${cita.id}`,
       servicio: cita.campana?.lugar || cita.solicitud?.hospital?.razon_social || 'Solicitud de donación',
       grupo: cita.donante.tipo_sangre.codigo,
       donante: `${cita.donante.usuario.nombre} ${cita.donante.apellidos}`.trim(),

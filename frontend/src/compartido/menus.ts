@@ -59,14 +59,14 @@ export const menus: Record<NombreRol, MenuRol> = {
     color: '#e11d48',
     opciones: [
       { ruta: '/hospital', texto: 'Resumen', subtitulo: 'Lo más importante de hoy', icono: IconLayoutGrid, api: ['GET /hospital/indicadores', 'GET /hospital/solicitudes', 'GET /hospital/citas'] },
-      { ruta: '/hospital/solicitudes', texto: 'Solicitudes', subtitulo: 'Pedidos de sangre del hospital', icono: IconDroplet, insignia: 3, api: ['GET /hospital/solicitudes', 'POST /hospital/solicitudes', 'PUT /hospital/solicitudes/{id}', 'DELETE /hospital/solicitudes/{id}'] },
+      { ruta: '/hospital/solicitudes', texto: 'Solicitudes', subtitulo: 'Pedidos de sangre del hospital', icono: IconDroplet, api: ['GET /hospital/solicitudes', 'POST /hospital/solicitudes', 'PUT /hospital/solicitudes/{id}', 'DELETE /hospital/solicitudes/{id}'] },
       { ruta: '/hospital/donantes', texto: 'Donantes', subtitulo: 'Compatibles con tus solicitudes', icono: IconUsers, api: ['GET /hospital/solicitudes/{id}/donantes-compatibles'] },
       { ruta: '/hospital/citas', texto: 'Citas y donaciones', subtitulo: 'Seguimiento de cada donante', icono: IconCalendarEvent, api: ['GET /hospital/citas', 'PATCH /hospital/citas/{id}/asistencia', 'POST /hospital/citas/{id}/donacion', 'GET /hospital/donaciones'] },
       { ruta: '/hospital/campanas', texto: 'Campañas', subtitulo: 'Jornadas de donación', icono: IconSpeakerphone, api: ['GET /hospital/campanas', 'POST /hospital/campanas', 'PUT /hospital/campanas/{id}', 'DELETE /hospital/campanas/{id}'] },
       { ruta: '/hospital/reportes', texto: 'Reportes', subtitulo: 'Indicadores del hospital', icono: IconChartBar, api: ['GET /hospital/indicadores'] },
     ],
     pie: { icono: IconHeart, titulo: 'Juntos salvamos vidas', texto: 'Publica una solicitud y avisamos a los donantes compatibles.' },
-    accion: { texto: 'Nueva solicitud', ruta: '/hospital/solicitudes' },
+    accion: { texto: 'Nueva solicitud', ruta: '/hospital/solicitudes?nueva=1' },
   },
   donante: {
     nombrePortal: 'Donante',
