@@ -46,9 +46,9 @@ Backend:
 - [x] Al publicar una solicitud, crear una notificación para cada donante compatible (usa el modelo de A)
 
 Frontend:
-- [ ] Panel del hospital: listado y formulario de solicitudes
-- [ ] Mapa con el hospital y los donantes compatibles cercanos
-- [ ] Botón "Abrir WhatsApp" del hospital (link `wa.me`)
+- [x] Panel del hospital: listado y formulario de solicitudes
+- [x] Mapa con el hospital y los donantes compatibles cercanos
+- [x] Botón "Abrir WhatsApp" del hospital (link `wa.me`)
 
 ### 👤 Mollo — Citas, donaciones, campañas y reportes
 **Tablas:** `citas`, `donaciones`, `campanas`
