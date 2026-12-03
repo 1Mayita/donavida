@@ -277,10 +277,22 @@ export interface CampanaTarjeta {
   cupos: number
 }
 
-export function TarjetasCampanas({ campanas, modo }: { campanas: CampanaTarjeta[]; modo: 'administrador' | 'hospital' | 'donante' }) {
+// alPulsar (opcional): qué hacer al tocar el botón de una tarjeta; recibe su posición en la lista.
+// botonDeshabilitado (opcional): por ejemplo, si el donante todavía no puede donar.
+export function TarjetasCampanas({
+  campanas,
+  modo,
+  alPulsar,
+  botonDeshabilitado = false,
+}: {
+  campanas: CampanaTarjeta[]
+  modo: 'administrador' | 'hospital' | 'donante'
+  alPulsar?: (indice: number) => void
+  botonDeshabilitado?: boolean
+}) {
   return (
     <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">
-      {campanas.map((c) => (
+      {campanas.map((c, indice) => (
         <div key={c.nombre} className="rounded-2xl border border-borde bg-white p-5">
           <div className="flex items-start justify-between">
             <CajaFecha mes={c.mes} dia={c.dia} tamano="lg" />
@@ -299,7 +311,12 @@ export function TarjetasCampanas({ campanas, modo }: { campanas: CampanaTarjeta[
             <span>{c.cupos} cupos</span>
           </div>
           <Progreso porcentaje={(c.inscritos / c.cupos) * 100} color="bg-marca" ancho="w-full" />
-          <Boton variante={modo === 'donante' ? 'principal' : 'secundario'} className="mt-3.5 w-full">
+          <Boton
+            variante={modo === 'donante' ? 'principal' : 'secundario'}
+            className="mt-3.5 w-full"
+            onClick={alPulsar ? () => alPulsar(indice) : undefined}
+            disabled={botonDeshabilitado}
+          >
             {modo === 'donante' ? 'Inscribirme' : modo === 'administrador' ? 'Revisar' : 'Ver inscritos'}
           </Boton>
         </div>
@@ -317,14 +334,17 @@ export interface FilaHistorial {
   tipo: 'Sangre total' | 'Plaquetas'
   cantidad: string
   atendio: string
+  // Opcional: false si la fila no tiene certificado (por ejemplo, una donación anulada)
+  conCertificado?: boolean
 }
 
-export function TablaHistorial({ filas, totalMl }: { filas: FilaHistorial[]; totalMl: string }) {
+// alDescargar (opcional): qué hacer al tocar "PDF"; recibe la posición de la fila.
+export function TablaHistorial({ filas, totalMl, alDescargar }: { filas: FilaHistorial[]; totalMl: string; alDescargar?: (indice: number) => void }) {
   return (
     <Tarjeta titulo="Historial de donaciones" subtitulo="Registradas por cada hospital" icono={IconHistory} extra={<Etiqueta punto={false}>Total: {totalMl}</Etiqueta>}>
       <Tabla columnas={['Fecha', 'Hospital', 'Tipo', 'Atendió', 'Certificado']}>
-        {filas.map((f) => (
-          <tr key={f.fecha + f.hospital}>
+        {filas.map((f, indice) => (
+          <tr key={f.fecha + f.hospital + indice}>
             <td>{f.fecha}</td>
             <td>
               <b>{f.hospital}</b>
@@ -338,9 +358,16 @@ export function TablaHistorial({ filas, totalMl }: { filas: FilaHistorial[]; tot
             </td>
             <td>{f.atendio}</td>
             <td>
-              <a className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-marca">
-                <IconDownload size={14} /> PDF
-              </a>
+              {f.conCertificado === false ? (
+                <span className="text-xs text-texto-suave">—</span>
+              ) : (
+                <a
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-marca"
+                  onClick={alDescargar ? () => alDescargar(indice) : undefined}
+                >
+                  <IconDownload size={14} /> PDF
+                </a>
+              )}
             </td>
           </tr>
         ))}

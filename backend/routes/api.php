@@ -78,6 +78,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/perfil', [DonanteController::class, 'actualizarPerfil']);
         Route::get('/puedo-donar', [DonanteController::class, 'puedoDonar']);
         Route::get('/historial', [DonanteController::class, 'historial']);
+        Route::get('/puntos-cercanos', [DonanteController::class, 'puntosCercanos']);
+        Route::get('/donaciones/{donacion}/certificado', [DonanteController::class, 'certificado'])->whereNumber('donacion');
     });
 
     // ---------- Módulo 3: Hospitales y solicitudes (Mati) ----------
