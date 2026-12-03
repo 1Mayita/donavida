@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Boton } from './ui'
 import Campanita from '../modulos/autenticacion/Campanita'
 import { useSesion } from '../modulos/autenticacion/ContextoSesion'
+import { obtenerHospitales } from '../modulos/administrador/api'
+import { obtenerSolicitudesDonante } from '../modulos/donantes/apiPortal'
 import { obtenerSolicitudesHospital } from '../modulos/hospitales/api'
 import { claveSolicitudesHospital, solicitudVigente } from '../modulos/hospitales/solicitudes'
 import { menus } from './menus'
@@ -18,12 +20,31 @@ function DisenoPanel() {
     queryFn: obtenerSolicitudesHospital,
     enabled: usuario?.rol.nombre === 'hospital',
   })
+  // Numeritos rojos del menú con datos reales. Usan las mismas claves que las
+  // pantallas, así comparten la misma consulta y no se pide dos veces a la API.
+  const hospitalesRed = useQuery({
+    queryKey: ['admin', 'hospitales'],
+    queryFn: obtenerHospitales,
+    enabled: usuario?.rol.nombre === 'administrador',
+  })
+  const solicitudesDonante = useQuery({
+    queryKey: ['donante', 'solicitudes'],
+    queryFn: obtenerSolicitudesDonante,
+    enabled: usuario?.rol.nombre === 'donante',
+    refetchInterval: 60_000,
+  })
 
   if (usuario === null) return null
 
   const solicitudesActivas = solicitudesHospital.data?.filter((solicitud) =>
     solicitudVigente(solicitud, solicitudesHospital.dataUpdatedAt),
   ).length
+  // Si el número es 0 no se muestra nada (|| undefined)
+  const insignias: Record<string, number | undefined> = {
+    '/hospital/solicitudes': solicitudesActivas || undefined,
+    '/admin/hospitales': hospitalesRed.data?.filter((hospital) => !hospital.verificado).length || undefined,
+    '/donante/solicitudes': solicitudesDonante.data?.length || undefined,
+  }
   const menu = menus[usuario.rol.nombre]
   const actual = menu.opciones.find((opcion) => opcion.ruta === pathname) ?? menu.opciones[0]
   const IconoRol = menu.icono
@@ -67,7 +88,7 @@ function DisenoPanel() {
         <nav className="space-y-1">
           {menu.opciones.map((opcion) => {
             const IconoOpcion = opcion.icono
-            const insignia = opcion.ruta === '/hospital/solicitudes' ? solicitudesActivas || undefined : opcion.insignia
+            const insignia = insignias[opcion.ruta]
             return (
               <NavLink
                 key={opcion.ruta}

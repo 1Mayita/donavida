@@ -24,8 +24,6 @@ export interface OpcionMenu {
   subtitulo: string
   icono: Icon
   api?: string[]
-  // Numerito rojo junto a la opción (dato de ejemplo hasta conectar la API)
-  insignia?: number
 }
 
 export interface MenuRol {
@@ -45,7 +43,7 @@ export const menus: Record<NombreRol, MenuRol> = {
     color: '#2563eb',
     opciones: [
       { ruta: '/admin', texto: 'Resumen', subtitulo: 'Toda la red de Cochabamba', icono: IconLayoutGrid, api: ['GET /admin/indicadores', 'GET /admin/hospitales?verificado=0'] },
-      { ruta: '/admin/hospitales', texto: 'Hospitales', subtitulo: 'Registro y validación', icono: IconBuildingHospital, insignia: 1, api: ['GET /admin/hospitales', 'PATCH /admin/hospitales/{id}/validar', 'PATCH /admin/hospitales/{id}/desactivar'] },
+      { ruta: '/admin/hospitales', texto: 'Hospitales', subtitulo: 'Registro y validación', icono: IconBuildingHospital, api: ['GET /admin/hospitales', 'PATCH /admin/hospitales/{id}/validar', 'PATCH /admin/hospitales/{id}/desactivar'] },
       { ruta: '/admin/usuarios', texto: 'Usuarios', subtitulo: 'Cuentas y roles', icono: IconUsers, api: ['GET /admin/usuarios', 'PATCH /admin/usuarios/{id}/estado'] },
       { ruta: '/admin/campanas', texto: 'Campañas', subtitulo: 'Jornadas de toda la red', icono: IconSpeakerphone, api: ['GET /admin/campanas'] },
       { ruta: '/admin/reportes', texto: 'Reportes', subtitulo: 'Indicadores de la red', icono: IconChartBar, api: ['GET /admin/indicadores'] },
@@ -74,7 +72,7 @@ export const menus: Record<NombreRol, MenuRol> = {
     color: '#e11d48',
     opciones: [
       { ruta: '/donante', texto: 'Inicio', subtitulo: 'Gracias por ser donante', icono: IconHome, api: ['GET /donante/perfil', 'GET /donante/puedo-donar', 'GET /donante/solicitudes', 'GET /donante/citas'] },
-      { ruta: '/donante/solicitudes', texto: 'Solicitudes', subtitulo: 'Compatibles con tu sangre', icono: IconDroplet, insignia: 2, api: ['GET /donante/solicitudes', 'POST /donante/citas'] },
+      { ruta: '/donante/solicitudes', texto: 'Solicitudes', subtitulo: 'Compatibles con tu sangre', icono: IconDroplet, api: ['GET /donante/solicitudes', 'POST /donante/citas'] },
       { ruta: '/donante/citas', texto: 'Mis citas', subtitulo: 'Tus turnos para donar', icono: IconCalendarEvent, api: ['GET /donante/citas', 'PATCH /donante/citas/{id}/cancelar'] },
       { ruta: '/donante/campanas', texto: 'Campañas', subtitulo: 'Jornadas para donar', icono: IconSpeakerphone, api: ['GET /donante/campanas', 'POST /donante/citas'] },
       { ruta: '/donante/historial', texto: 'Historial', subtitulo: 'Todas tus donaciones', icono: IconHistory },
