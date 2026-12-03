@@ -49,7 +49,7 @@ function PaginaCampanasDonante() {
       <TarjetasCampanas
         campanas={lista.map(aTarjeta)}
         modo="donante"
-        alPulsar={(indice) => setElegida(lista[indice])}
+        alPulsar={(_campana, indice) => setElegida(lista[indice])}
         botonDeshabilitado={bloqueo !== null}
       />
       {elegida && <VentanaAgendar origen={{ tipo: 'campana', campana: elegida }} alCerrar={() => setElegida(null)} />}
