@@ -5,6 +5,9 @@ import type { Indicadores } from '../administrador/api'
 // Los integrantes del rol hospital pueden agregar aquí las demás llamadas.
 
 interface PerfilHospital {
+  id: number
+  latitud: string
+  longitud: string
   whatsapp: string | null
 }
 

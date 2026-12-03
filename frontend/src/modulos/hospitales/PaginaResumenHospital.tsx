@@ -1,15 +1,16 @@
-import { useState } from 'react'
-import { IconAlertTriangle, IconBrandWhatsapp, IconCalendarEvent, IconDroplet, IconHistory, IconRadar2, IconUserCheck } from '@tabler/icons-react'
+import { useMemo, useState } from 'react'
+import { IconAlertTriangle, IconBrandWhatsapp, IconCalendarEvent, IconDroplet, IconHistory, IconMap2, IconUserCheck } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Cuadro, Fila, RadarDonantes, SelectorGrupos, TablaCitasHospital } from '../../compartido/maqueta'
+import { Cuadro, Fila, SelectorGrupos, TablaCitasHospital } from '../../compartido/maqueta'
 import { Boton, Cargando, Cifra, Etiqueta, Filtros, MensajeError, Tarjeta, Vacio } from '../../compartido/ui'
 import { diaBolivia, fechaHora, mensajeDeError } from '../../compartido/utilidades'
 import { useSesion } from '../autenticacion/ContextoSesion'
 import { resumenAgendaHospital } from './agendaResumen'
 import { obtenerCitasHospital, obtenerIndicadoresHospital, obtenerPerfilHospital, obtenerSolicitudesHospital } from './api'
-import { filtrarDonantesPorRadio, puntosRadarHospital, radiosDonantes, type RadioDonantes } from './radar'
+import { filtrarDonantesPorRadio, radiosDonantes, type RadioDonantes } from './radar'
 import { claveSolicitudesHospital, consultaDonantesCompatiblesHospital, solicitudUrgente, solicitudVigente } from './solicitudes'
+import MapaDonantesCompatibles from './MapaDonantesCompatibles'
 
 const tituloAgenda = 'Citas y donaciones de hoy'
 
@@ -49,13 +50,17 @@ function PaginaResumenHospital() {
     ?? vigentes.find(({ tipo_sangre }) => tipo_sangre.codigo === grupo)
 
   const coincidencias = useQuery(consultaDonantesCompatiblesHospital(usuario?.id, solicitud))
-  const donantes = filtrarDonantesPorRadio(coincidencias.data?.donantes ?? [], distancia)
-  const puntos = coincidencias.isSuccess && solicitud
-    ? puntosRadarHospital(coincidencias.data.hospital, donantes, solicitudUrgente(solicitud))
-    : []
+  const donantesEncontrados = coincidencias.isSuccess ? coincidencias.data.donantes : undefined
+  const donantes = useMemo(() => filtrarDonantesPorRadio(donantesEncontrados ?? [], distancia), [donantesEncontrados, distancia])
+  const hospital = coincidencias.data?.hospital ?? (perfil.data && {
+    id: perfil.data.id,
+    latitud: Number.parseFloat(perfil.data.latitud),
+    longitud: Number.parseFloat(perfil.data.longitud),
+  })
+  const mapaDisponible = hospital !== undefined && Number.isFinite(hospital.latitud) && Number.isFinite(hospital.longitud)
+  const cargandoMapa = solicitudes.isPending || (solicitud !== undefined && coincidencias.isPending) || (!mapaDisponible && perfil.isPending)
+  const errorMapa = solicitudes.error ?? coincidencias.error ?? (mapaDisponible ? null : perfil.error)
   const agenda = resumenAgendaHospital(citas.data ?? [], diaBolivia(new Date(citas.dataUpdatedAt)))
-  const cargandoDonantes = solicitudes.isPending || (solicitud !== undefined && coincidencias.isPending)
-  const errorDonantes = solicitudes.error ?? coincidencias.error
   const whatsapp = enlaceWhatsApp(perfil.data?.whatsapp)
 
   return (
@@ -134,21 +139,19 @@ function PaginaResumenHospital() {
           </Tarjeta>
         </div>
 
-        <Tarjeta titulo="Donantes cerca" subtitulo="Hasta 10 km del hospital en el radar" icono={IconRadar2}>
-          <RadarDonantes puntos={puntos} />
-          {cargandoDonantes && <Cargando texto="Buscando donantes compatibles..." />}
-          {errorDonantes && <div className="mt-3.5"><MensajeError>{mensajeDeError(errorDonantes)}</MensajeError></div>}
-          {solicitudes.isSuccess && !solicitud && (
-            <Vacio icono={IconRadar2} titulo={grupo ? 'No hay una solicitud activa para este grupo' : 'No hay solicitudes activas'} />
+        <Tarjeta titulo="Donantes cerca" subtitulo="Hospital y donantes con ubicación registrada" icono={IconMap2}>
+          {mapaDisponible && (
+            <MapaDonantesCompatibles
+              hospital={hospital}
+              nombreHospital={usuario?.hospital?.razon_social ?? 'Hospital'}
+              donantes={donantes}
+            />
           )}
-          {coincidencias.isSuccess && (
-            <div className="mt-3.5 flex items-center justify-between gap-2 text-[13px]">
-              <b>{puntos.length} {puntos.length === 1 ? 'donante en el radar' : 'donantes en el radar'}</b>
-              <span className="flex gap-3 text-xs">
-                <span className="text-marca">● Urgente</span>
-                <span className="text-exito">● Apto</span>
-              </span>
-            </div>
+          {cargandoMapa && <Cargando texto={mapaDisponible ? 'Buscando donantes compatibles...' : 'Cargando mapa...'} />}
+          {errorMapa && <div className="mt-3.5"><MensajeError>{mensajeDeError(errorMapa)}</MensajeError></div>}
+          {!mapaDisponible && !cargandoMapa && !errorMapa && <Vacio icono={IconMap2} titulo="Ubicación del hospital no disponible" />}
+          {solicitudes.isSuccess && !solicitud && (
+            <p className="mt-3.5 text-sm text-texto-suave">{grupo ? 'No hay una solicitud activa para este grupo' : 'No hay solicitudes activas'}</p>
           )}
         </Tarjeta>
       </div>
