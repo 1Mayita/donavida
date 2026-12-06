@@ -40,7 +40,7 @@ export interface CitaDonante {
     fecha: string
     hora_inicio: string
     hora_fin: string
-    hospital: { razon_social: string }
+    hospital: HospitalResumido
   } | null
   donacion: { id: number; volumen_ml: number; estado: 'valida' | 'anulada' } | null
 }

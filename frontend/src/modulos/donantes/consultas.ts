@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { actualizarPerfil, consultarPuedoDonar, obtenerHistorial, obtenerPerfil, obtenerTiposSangre, type CambiosPerfil } from './api'
 import {
   cancelarCita,
@@ -14,13 +15,15 @@ import {
 // Consultas de React Query que usan varias pantallas del donante.
 // Todas las claves empiezan con 'donante': así, al reservar o editar, se refresca todo el portal de una vez.
 
+const claveCitasDonante = ['donante', 'citas'] as const
+
 export const usePerfilDonante = () => useQuery({ queryKey: ['donante', 'perfil'], queryFn: obtenerPerfil })
 export const usePuedoDonar = () => useQuery({ queryKey: ['donante', 'puedo-donar'], queryFn: consultarPuedoDonar })
 export const useHistorialDonante = () => useQuery({ queryKey: ['donante', 'historial'], queryFn: obtenerHistorial })
 // Se vuelve a consultar cada minuto: el radar de Inicio y la lista se mantienen al día solos
 export const useSolicitudesDonante = () =>
   useQuery({ queryKey: ['donante', 'solicitudes'], queryFn: obtenerSolicitudesDonante, refetchInterval: 60_000 })
-export const useCitasDonante = () => useQuery({ queryKey: ['donante', 'citas'], queryFn: obtenerCitasDonante })
+export const useCitasDonante = () => useQuery({ queryKey: claveCitasDonante, queryFn: obtenerCitasDonante })
 export const useCampanasDonante = () => useQuery({ queryKey: ['donante', 'campanas'], queryFn: obtenerCampanasDonante })
 export const usePuntosCercanos = () => useQuery({ queryKey: ['donante', 'puntos-cercanos'], queryFn: obtenerPuntosCercanos })
 export const useTiposSangre = () => useQuery({ queryKey: ['tipos-sangre'], queryFn: obtenerTiposSangre, staleTime: Infinity })
@@ -52,6 +55,11 @@ export function useReservarCita() {
   return useMutation({
     mutationFn: (datos: DatosReserva) => reservarCita(datos),
     onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: ['donante'] }),
+    onError: (error) => {
+      if (isAxiosError(error) && error.response?.status === 409) {
+        return clienteConsultas.invalidateQueries({ queryKey: claveCitasDonante })
+      }
+    },
   })
 }
 

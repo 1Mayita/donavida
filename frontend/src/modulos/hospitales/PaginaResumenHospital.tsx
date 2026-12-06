@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Cuadro, Fila, SelectorGrupos, TablaCitasHospital } from '../../compartido/maqueta'
 import { Boton, Cargando, Cifra, Etiqueta, Filtros, MensajeError, Tarjeta, Vacio } from '../../compartido/ui'
 import { diaBolivia, fechaHora, mensajeDeError } from '../../compartido/utilidades'
+import { enlaceWhatsApp } from '../../compartido/whatsapp'
 import { useSesion } from '../autenticacion/ContextoSesion'
 import { resumenAgendaHospital } from './agendaResumen'
 import { obtenerCitasHospital, obtenerIndicadoresHospital, obtenerPerfilHospital, obtenerSolicitudesHospital } from './api'
@@ -13,20 +14,6 @@ import { claveSolicitudesHospital, consultaDonantesCompatiblesHospital, solicitu
 import MapaDonantesCompatibles from './MapaDonantesCompatibles'
 
 const tituloAgenda = 'Citas y donaciones de hoy'
-
-function enlaceWhatsApp(telefono: string | null | undefined) {
-  if (!telefono) return null
-
-  const compacto = telefono.replace(/[\s().-]/g, '')
-  const prefijoInternacional = /^(\+|00)/
-  const numero = compacto.replace(prefijoInternacional, '')
-  if (!/^[1-9]\d{7,14}$/.test(numero)) return null
-
-  const internacional = numero.length === 8 && !prefijoInternacional.test(compacto) ? `591${numero}` : numero
-  if (internacional.startsWith('591') && !/^591[1-9]\d{7}$/.test(internacional)) return null
-
-  return `https://wa.me/${internacional}`
-}
 
 function PaginaResumenHospital() {
   const { usuario } = useSesion()
