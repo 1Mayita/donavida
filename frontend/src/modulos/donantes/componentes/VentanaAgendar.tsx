@@ -4,7 +4,9 @@ import { IconCalendarEvent, IconClockX } from '@tabler/icons-react'
 import { Boton, Campo, MensajeError, MensajeExito, Selector, Ventana } from '../../../compartido/ui'
 import { fechaHora, hora, mensajeDeError } from '../../../compartido/utilidades'
 import type { CampanaParaDonante, SolicitudParaDonante } from '../apiPortal'
-import { useReservarCita } from '../consultas'
+import { useCitasDonante, useReservarCita } from '../consultas'
+import { tieneCitaAgendada } from '../logica'
+import VentanaCitaAgendada from './VentanaCitaAgendada'
 
 // Módulo 2: Donantes (Maya)
 // Ventana para elegir el horario al aceptar una solicitud o inscribirse en una campaña.
@@ -35,6 +37,7 @@ function turnosDeCampana(campana: CampanaParaDonante): string[] {
 
 function VentanaAgendar({ origen, alCerrar }: { origen: OrigenCita; alCerrar: () => void }) {
   const reservar = useReservarCita()
+  const citas = useCitasDonante()
 
   // Solicitud: desde dentro de 1 hora hasta su fecha límite
   // (useState con función: se calcula una sola vez, al abrir la ventana)
@@ -86,6 +89,10 @@ function VentanaAgendar({ origen, alCerrar }: { origen: OrigenCita; alCerrar: ()
         </div>
       </Ventana>
     )
+  }
+
+  if (!reservar.isPending && tieneCitaAgendada(citas.data)) {
+    return <VentanaCitaAgendada alCerrar={alCerrar} />
   }
 
   return (

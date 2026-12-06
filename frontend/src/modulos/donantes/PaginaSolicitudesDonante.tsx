@@ -4,9 +4,10 @@ import { Cuadro, Fila } from '../../compartido/maqueta'
 import { Boton, Cargando, Etiqueta, Filtros, MensajeError, Tarjeta, Vacio } from '../../compartido/ui'
 import { fechaHora, mensajeDeError } from '../../compartido/utilidades'
 import VentanaAgendar from './componentes/VentanaAgendar'
+import VentanaCitaAgendada from './componentes/VentanaCitaAgendada'
 import type { SolicitudParaDonante } from './apiPortal'
-import { useBloqueoReserva, usePerfilDonante, useSolicitudesDonante } from './consultas'
-import { distanciaAlHospital, esUrgente, ordenarPorPrioridad, textoDistancia, unidadesQueFaltan } from './logica'
+import { useBloqueoReserva, useCitasDonante, usePerfilDonante, useSolicitudesDonante } from './consultas'
+import { distanciaAlHospital, esUrgente, ordenarPorPrioridad, textoDistancia, tieneCitaAgendada, unidadesQueFaltan } from './logica'
 
 // Donante › Solicitudes
 // GET /donante/solicitudes: solo llegan las solicitudes abiertas compatibles con su tipo de sangre.
@@ -28,9 +29,12 @@ function enlaceWhatsapp(solicitud: SolicitudParaDonante, faltan: number): string
 function PaginaSolicitudesDonante() {
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [elegida, setElegida] = useState<SolicitudParaDonante | null>(null)
+  const [mostrarCitaAgendada, setMostrarCitaAgendada] = useState(false)
   const solicitudes = useSolicitudesDonante()
   const perfil = usePerfilDonante()
+  const citas = useCitasDonante()
   const bloqueo = useBloqueoReserva()
+  const citaAgendada = tieneCitaAgendada(citas.data)
 
   const conDistancia = ordenarPorPrioridad(solicitudes.data ?? []).map((solicitud) => ({
     solicitud,
@@ -41,6 +45,11 @@ function PaginaSolicitudesDonante() {
   if (filtro === 'urgentes') visibles = conDistancia.filter(({ solicitud }) => esUrgente(solicitud))
   if (filtro === 'cerca') {
     visibles = conDistancia.filter(({ km }) => km !== null && km <= KM_CERCA).sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
+  }
+
+  function aceptar(solicitud: SolicitudParaDonante) {
+    if (citaAgendada) setMostrarCitaAgendada(true)
+    else setElegida(solicitud)
   }
 
   return (
@@ -69,6 +78,12 @@ function PaginaSolicitudesDonante() {
 
         {solicitudes.isLoading && <Cargando />}
         {solicitudes.isError && <MensajeError>{mensajeDeError(solicitudes.error)}</MensajeError>}
+        {citas.isError && citas.data === undefined && (
+          <div className="mb-4 flex flex-wrap items-center gap-2.5">
+            <MensajeError>No se pudieron consultar tus citas.</MensajeError>
+            <Boton pequeno onClick={() => citas.refetch()}>Reintentar</Boton>
+          </div>
+        )}
 
         {solicitudes.isSuccess && visibles.length === 0 && (
           <Vacio
@@ -114,8 +129,13 @@ function PaginaSolicitudesDonante() {
               >
                 <IconBrandWhatsapp size={17} />
               </a>
-              <Boton variante={urgente ? 'principal' : 'borde'} pequeno disabled={bloqueo !== null} onClick={() => setElegida(solicitud)}>
-                Aceptar
+              <Boton
+                variante={urgente && !citaAgendada ? 'principal' : 'borde'}
+                pequeno
+                disabled={!citaAgendada && (bloqueo !== null || citas.data === undefined)}
+                onClick={() => aceptar(solicitud)}
+              >
+                {citaAgendada ? 'No Disponible' : citas.isPending ? 'Verificando…' : 'Aceptar'}
               </Boton>
             </Fila>
           )
@@ -123,6 +143,7 @@ function PaginaSolicitudesDonante() {
       </Tarjeta>
 
       {elegida && <VentanaAgendar origen={{ tipo: 'solicitud', solicitud: elegida }} alCerrar={() => setElegida(null)} />}
+      {mostrarCitaAgendada && <VentanaCitaAgendada alCerrar={() => setMostrarCitaAgendada(false)} />}
     </>
   )
 }

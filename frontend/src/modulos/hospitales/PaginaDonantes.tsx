@@ -105,6 +105,7 @@ function PaginaDonantes() {
             hospital={coincidencias.data.hospital}
             nombreHospital={usuario?.hospital?.razon_social ?? 'Hospital'}
             donantes={visibles}
+            distancia={distancia}
           />
         )}
       </Tarjeta>

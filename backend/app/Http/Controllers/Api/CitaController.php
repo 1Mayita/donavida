@@ -80,7 +80,7 @@ class CitaController extends Controller
 
         $citas = $query
             ->with(['donante.usuario:id,nombre', 'donante.tipoSangre', 'solicitud.tipoSangre',
-                'solicitud.hospital:id,razon_social,direccion', 'campana.hospital:id,razon_social', 'donacion'])
+                'solicitud.hospital:id,razon_social,direccion,whatsapp', 'campana.hospital:id,razon_social,whatsapp', 'donacion'])
             ->orderBy('fecha_hora')->orderBy('id')->get();
 
         // "Turno #N" (lo muestra el portal del donante): solo para las citas que siguen activas

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { useEffect, useMemo, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { IconCircle, IconCircleCheck, IconEye, IconEyeOff, type Icon } from '@tabler/icons-react'
 import { requisitosClave } from './validaciones'
 
@@ -98,20 +98,30 @@ const variantes: Record<Variante, string> = {
   borde: 'border border-borde bg-white text-texto hover:bg-fondo',
 }
 
+type EstiloBoton = { variante?: Variante; pequeno?: boolean }
+
+function clasesBoton(variante: Variante, pequeno: boolean, className: string) {
+  return `inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+    pequeno ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-[13px]'
+  } ${variantes[variante]} ${className}`
+}
+
 export function Boton({
   variante = 'secundario',
   pequeno = false,
   className = '',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante; pequeno?: boolean }) {
-  return (
-    <button
-      {...props}
-      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-        pequeno ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-[13px]'
-      } ${variantes[variante]} ${className}`}
-    />
-  )
+}: ButtonHTMLAttributes<HTMLButtonElement> & EstiloBoton) {
+  return <button {...props} className={clasesBoton(variante, pequeno, className)} />
+}
+
+export function EnlaceBoton({
+  variante = 'secundario',
+  pequeno = false,
+  className = '',
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & EstiloBoton) {
+  return <a {...props} className={clasesBoton(variante, pequeno, className)} />
 }
 
 // Cuadro con el grupo sanguíneo: rojo fuerte para Rh negativo, rosa para Rh positivo
