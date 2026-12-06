@@ -145,6 +145,7 @@ function PaginaResumenHospital() {
               hospital={hospital}
               nombreHospital={usuario?.hospital?.razon_social ?? 'Hospital'}
               donantes={donantes}
+              distancia={distancia}
             />
           )}
           {cargandoMapa && <Cargando texto={mapaDisponible ? 'Buscando donantes compatibles...' : 'Cargando mapa...'} />}
