@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { IconBuildingHospital, IconDroplet, IconNavigation } from '@tabler/icons-react'
+import { IconBrandWhatsapp, IconBuildingHospital, IconDroplet, IconNavigation } from '@tabler/icons-react'
 import { Cuadro, Fila } from '../../compartido/maqueta'
 import { Boton, Cargando, Etiqueta, Filtros, MensajeError, Tarjeta, Vacio } from '../../compartido/ui'
 import { fechaHora, mensajeDeError } from '../../compartido/utilidades'
 import VentanaAgendar from './componentes/VentanaAgendar'
+import VentanaCitaAgendada from './componentes/VentanaCitaAgendada'
 import type { SolicitudParaDonante } from './apiPortal'
-import { useBloqueoReserva, usePerfilDonante, useSolicitudesDonante } from './consultas'
-import { distanciaAlHospital, esUrgente, ordenarPorPrioridad, textoDistancia, unidadesQueFaltan } from './logica'
+import { useBloqueoReserva, useCitasDonante, usePerfilDonante, useSolicitudesDonante } from './consultas'
+import { distanciaAlHospital, esUrgente, ordenarPorPrioridad, textoDistancia, tieneCitaAgendada, unidadesQueFaltan } from './logica'
 
 // Donante › Solicitudes
 // GET /donante/solicitudes: solo llegan las solicitudes abiertas compatibles con su tipo de sangre.
@@ -16,12 +17,24 @@ type Filtro = 'todas' | 'urgentes' | 'cerca'
 
 const KM_CERCA = 5
 
+// Mensaje listo para WhatsApp (wa.me abre la app y deja elegir a quién mandarlo)
+function enlaceWhatsapp(solicitud: SolicitudParaDonante, faltan: number): string {
+  const texto =
+    `🩸 ${solicitud.hospital.razon_social} necesita sangre ${solicitud.tipo_sangre.codigo} ` +
+    `(${faltan} ${faltan === 1 ? 'unidad' : 'unidades'}) hasta el ${fechaHora(solicitud.fecha_limite)}. ` +
+    `Si puedes donar, regístrate en DonaVida: ${window.location.origin}/registro`
+  return `https://wa.me/?text=${encodeURIComponent(texto)}`
+}
+
 function PaginaSolicitudesDonante() {
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [elegida, setElegida] = useState<SolicitudParaDonante | null>(null)
+  const [mostrarCitaAgendada, setMostrarCitaAgendada] = useState(false)
   const solicitudes = useSolicitudesDonante()
   const perfil = usePerfilDonante()
+  const citas = useCitasDonante()
   const bloqueo = useBloqueoReserva()
+  const citaAgendada = tieneCitaAgendada(citas.data)
 
   const conDistancia = ordenarPorPrioridad(solicitudes.data ?? []).map((solicitud) => ({
     solicitud,
@@ -32,6 +45,11 @@ function PaginaSolicitudesDonante() {
   if (filtro === 'urgentes') visibles = conDistancia.filter(({ solicitud }) => esUrgente(solicitud))
   if (filtro === 'cerca') {
     visibles = conDistancia.filter(({ km }) => km !== null && km <= KM_CERCA).sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
+  }
+
+  function aceptar(solicitud: SolicitudParaDonante) {
+    if (citaAgendada) setMostrarCitaAgendada(true)
+    else setElegida(solicitud)
   }
 
   return (
@@ -60,6 +78,12 @@ function PaginaSolicitudesDonante() {
 
         {solicitudes.isLoading && <Cargando />}
         {solicitudes.isError && <MensajeError>{mensajeDeError(solicitudes.error)}</MensajeError>}
+        {citas.isError && citas.data === undefined && (
+          <div className="mb-4 flex flex-wrap items-center gap-2.5">
+            <MensajeError>No se pudieron consultar tus citas.</MensajeError>
+            <Boton pequeno onClick={() => citas.refetch()}>Reintentar</Boton>
+          </div>
+        )}
 
         {solicitudes.isSuccess && visibles.length === 0 && (
           <Vacio
@@ -94,8 +118,24 @@ function PaginaSolicitudesDonante() {
                 </Etiqueta>
               )}
               {urgente ? <Etiqueta tono="urgente">Urgente</Etiqueta> : <Etiqueta>Normal</Etiqueta>}
-              <Boton variante={urgente ? 'principal' : 'borde'} pequeno disabled={bloqueo !== null} onClick={() => setElegida(solicitud)}>
-                Aceptar
+              {/* Compartir la urgencia con amigos y familia: más personas compatibles se enteran */}
+              <a
+                href={enlaceWhatsapp(solicitud, faltan)}
+                target="_blank"
+                rel="noreferrer"
+                title="Compartir por WhatsApp"
+                aria-label="Compartir por WhatsApp"
+                className="grid h-8 w-8 flex-none place-items-center rounded-full border border-borde text-exito hover:bg-exito-suave"
+              >
+                <IconBrandWhatsapp size={17} />
+              </a>
+              <Boton
+                variante={urgente && !citaAgendada ? 'principal' : 'borde'}
+                pequeno
+                disabled={!citaAgendada && (bloqueo !== null || citas.data === undefined)}
+                onClick={() => aceptar(solicitud)}
+              >
+                {citaAgendada ? 'No Disponible' : citas.isPending ? 'Verificando…' : 'Aceptar'}
               </Boton>
             </Fila>
           )
@@ -103,6 +143,7 @@ function PaginaSolicitudesDonante() {
       </Tarjeta>
 
       {elegida && <VentanaAgendar origen={{ tipo: 'solicitud', solicitud: elegida }} alCerrar={() => setElegida(null)} />}
+      {mostrarCitaAgendada && <VentanaCitaAgendada alCerrar={() => setMostrarCitaAgendada(false)} />}
     </>
   )
 }

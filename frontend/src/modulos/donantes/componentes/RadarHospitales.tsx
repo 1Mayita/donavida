@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { Circle, MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import L from 'leaflet'
+import { useState } from 'react'
+import { Tooltip } from 'react-leaflet'
 import { IconBuildingHospital, IconHeartHandshake, IconRadar } from '@tabler/icons-react'
+import { MapaRadar, MarcadorRadar } from '../../../compartido/MapaRadar'
 import { Cuadro } from '../../../compartido/maqueta'
 import { Boton, Etiqueta, GrupoSangre, Tarjeta } from '../../../compartido/ui'
 import type { PerfilDonante } from '../api'
@@ -14,7 +14,6 @@ import { distanciaKm, esUrgente, ordenarPorPrioridad, unidadesQueFaltan } from '
 // Al tocar un hospital (en el mapa o en la lista) se resalta y se puede aceptar su solicitud.
 
 const CENTRO_COCHABAMBA: [number, number] = [-17.3935, -66.157]
-const KM_POR_GRADO = 111.32
 const LIMITE_KM = 50 // más lejos que esto no se dibuja
 
 interface HospitalEnRadar {
@@ -24,74 +23,6 @@ interface HospitalEnRadar {
   solicitudes: SolicitudParaDonante[] // la más importante primero
   urgente: boolean
 }
-
-// Rectángulo que contiene un círculo de "radio" km alrededor del centro (para encuadrar el mapa)
-function limites([lat, lng]: [number, number], radioKm: number): [[number, number], [number, number]] {
-  const dLat = radioKm / KM_POR_GRADO
-  const dLng = radioKm / (KM_POR_GRADO * Math.cos((lat * Math.PI) / 180))
-  return [
-    [lat - dLat, lng - dLng],
-    [lat + dLat, lng + dLng],
-  ]
-}
-
-// Encuadra el mapa para que entren todos los anillos (y los hospitales).
-// Se vuelve a ajustar si cambia el tamaño del mapa (por ejemplo, al achicar la ventana),
-// porque Leaflet calcula el zoom con el tamaño que tenía el mapa al crearse.
-function Encuadre({ centro, radioKm }: { centro: [number, number]; radioKm: number }) {
-  const mapa = useMap()
-  const [lat, lng] = centro
-
-  useEffect(() => {
-    const ajustar = () => {
-      mapa.invalidateSize()
-      mapa.fitBounds(limites([lat, lng], radioKm), { animate: false })
-    }
-    ajustar()
-    const observador = new ResizeObserver(ajustar)
-    observador.observe(mapa.getContainer())
-    return () => observador.disconnect()
-  }, [mapa, lat, lng, radioKm])
-
-  return null
-}
-
-// Ícono del hospital: rojo con pulso si es urgente, verde si no; más grande si está elegido
-function iconoHospital(urgente: boolean, elegido: boolean, grupos: string): L.DivIcon {
-  const color = urgente ? 'bg-marca' : 'bg-exito'
-  const tamano = elegido ? 'h-11 w-11 ring-4 ring-marca/30' : 'h-9 w-9'
-  return L.divIcon({
-    className: '',
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-    html: `
-      <div class="relative grid h-11 w-11 place-items-center">
-        ${urgente ? `<span class="absolute h-11 w-11 animate-ping rounded-full ${color} opacity-40"></span>` : ''}
-        <span class="relative grid ${tamano} place-items-center rounded-full border-[3px] border-white ${color} text-[11px] font-bold text-white shadow-lg transition-all">${grupos}</span>
-      </div>`,
-  })
-}
-
-// Punto del donante en el centro
-const iconoDonante = L.divIcon({
-  className: '',
-  iconSize: [40, 40],
-  iconAnchor: [20, 20],
-  html: `
-    <div class="relative grid h-10 w-10 place-items-center">
-      <span class="absolute h-10 w-10 animate-ping rounded-full bg-info opacity-30"></span>
-      <span class="relative grid h-8 w-8 place-items-center rounded-full border-[3px] border-white bg-info text-[10px] font-bold text-white shadow-lg">Tú</span>
-    </div>`,
-})
-
-// Etiqueta "5 km" sobre cada anillo
-const iconoAnillo = (km: number) =>
-  L.divIcon({
-    className: '',
-    iconSize: [44, 18],
-    iconAnchor: [22, 9],
-    html: `<span class="grid h-[18px] place-items-center rounded-full bg-white/90 text-[10px] font-semibold text-texto-suave shadow">${km} km</span>`,
-  })
 
 function RadarHospitales({
   perfil,
@@ -153,88 +84,26 @@ function RadarHospitales({
       }
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
-        {/* "isolate": las capas de Leaflet no pasan por encima de la barra superior al hacer scroll */}
-        <div className="relative isolate h-[340px] overflow-hidden rounded-2xl border border-borde">
-          <MapContainer
-            key={`${centro[0]},${centro[1]},${alcance}`}
-            center={centro}
-            zoom={12}
-            zoomSnap={0.25}
-            dragging={false}
-            scrollWheelZoom="center"
-            doubleClickZoom="center"
-            touchZoom="center"
-            className="h-full w-full"
-          >
-            <Encuadre centro={centro} radioKm={alcance * 1.08} />
-            {/* Mapa de OpenStreetMap (gratis, sin clave) con colores suavizados para que resalte el radar */}
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              className="[filter:grayscale(0.85)_brightness(1.06)_contrast(0.9)]"
-            />
-
-            {anillos.map((km, i) => (
-              <Circle
-                key={km}
-                center={centro}
-                radius={km * 1000}
-                interactive={false}
-                pathOptions={{
-                  color: '#e11d48',
-                  weight: 1.2,
-                  opacity: 0.45,
-                  dashArray: i === anillos.length - 1 ? '6 6' : undefined,
-                  fillColor: '#e11d48',
-                  fillOpacity: i === 0 ? 0.06 : 0.015,
-                }}
-              />
-            ))}
-            {anillos.map((km) => (
-              <Marker key={`etiqueta-${km}`} position={[centro[0] + km / KM_POR_GRADO, centro[1]]} icon={iconoAnillo(km)} interactive={false} />
-            ))}
-
-            <Marker position={centro} icon={iconoDonante} interactive={false} />
-
-            {hospitales.map((h) => (
-              <Marker
-                key={h.hospital.id}
-                position={h.posicion}
-                icon={iconoHospital(h.urgente, elegido === h.hospital.id, [...new Set(h.solicitudes.map((s) => s.tipo_sangre.codigo))].join(' ').replaceAll('-', '−'))}
-                zIndexOffset={elegido === h.hospital.id ? 1000 : h.urgente ? 500 : 0}
-                eventHandlers={{ click: () => setElegido(h.hospital.id) }}
-              >
-                <Tooltip direction="top" offset={[0, -20]}>
-                  {h.hospital.razon_social}
-                </Tooltip>
-              </Marker>
-            ))}
-          </MapContainer>
-
-          {/* Barrido del radar: un cono de luz que gira desde el centro (el donante) */}
-          <div className="pointer-events-none absolute inset-0 z-[450] grid place-items-center overflow-hidden">
-            <div
-              className="aspect-square h-[260%] animate-[spin_5s_linear_infinite] rounded-full"
-              style={{
-                background:
-                  'conic-gradient(from 0deg, rgba(225,29,72,0) 0deg, rgba(225,29,72,0) 290deg, rgba(225,29,72,0.10) 330deg, rgba(225,29,72,0.30) 359deg, rgba(225,29,72,0.55) 360deg)',
-              }}
-            />
-          </div>
-
-          {/* Leyenda */}
-          <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[460] flex gap-3 rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-medium text-texto-suave shadow">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-marca" /> Urgente
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-exito" /> Normal
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-info" /> Tú
-            </span>
-          </div>
-        </div>
+        <MapaRadar centro={centro} alcanceKm={alcance} anillos={anillos} leyenda={[
+          { texto: 'Urgente', tono: 'marca' }, { texto: 'Normal', tono: 'exito' }, { texto: 'Tú', tono: 'info' },
+        ]}>
+          <MarcadorRadar position={centro} texto="Tú" tono="info" pulso interactive={false} keyboard={false} />
+          {hospitales.map((h) => (
+            <MarcadorRadar
+              key={h.hospital.id}
+              position={h.posicion}
+              texto={[...new Set(h.solicitudes.map((s) => s.tipo_sangre.codigo))].join(' ').replaceAll('-', '−')}
+              tono={h.urgente ? 'marca' : 'exito'}
+              pulso={h.urgente}
+              destacado={elegido === h.hospital.id}
+              title={h.hospital.razon_social}
+              zIndexOffset={elegido === h.hospital.id ? 1000 : h.urgente ? 500 : 0}
+              eventHandlers={{ click: () => setElegido(h.hospital.id) }}
+            >
+              <Tooltip direction="top" offset={[0, -20]}>{h.hospital.razon_social}</Tooltip>
+            </MarcadorRadar>
+          ))}
+        </MapaRadar>
 
         {/* Lista de hospitales del radar */}
         <div className="flex h-[340px] flex-col">

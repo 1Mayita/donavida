@@ -51,6 +51,10 @@ export function ordenarPorPrioridad(solicitudes: SolicitudParaDonante[]): Solici
 
 export const CITA_ACTIVA = ['pendiente', 'confirmada']
 
+export function tieneCitaAgendada(citas: CitaDonante[] | undefined): boolean {
+  return citas?.some(({ estado }) => CITA_ACTIVA.includes(estado)) ?? false
+}
+
 // La próxima cita es la primera pendiente o confirmada que todavía no pasó
 export function proximaCita(citas: CitaDonante[]): CitaDonante | null {
   const ahora = Date.now()
