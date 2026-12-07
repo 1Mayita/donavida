@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // En el hosting (Railway) la app está detrás de un proxy que atiende el HTTPS:
+        // confiar en él hace que Laravel sepa que la dirección real es https.
+        $middleware->trustProxies(at: '*');
+
         // Alias para proteger rutas por rol: ->middleware('rol:administrador')
         $middleware->alias([
             'rol' => \App\Http\Middleware\VerificarRol::class,
