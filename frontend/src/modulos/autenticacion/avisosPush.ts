@@ -51,9 +51,21 @@ export async function activarAvisos(): Promise<EstadoAvisos> {
   if (!data.clave_publica) throw new Error('El servidor todavía no tiene configurados los avisos push.')
 
   await navigator.serviceWorker.ready
-  const suscripcion =
-    (await registro.pushManager.getSubscription()) ??
-    (await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveEnBytes(data.clave_publica) }))
+  let suscripcion = await registro.pushManager.getSubscription()
+  if (suscripcion === null) {
+    try {
+      suscripcion = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveEnBytes(data.clave_publica) })
+    } catch (error) {
+      // "Registration failed - push service error": el navegador no pudo conectarse a su servicio de avisos
+      // (en Android es el de Google). Pasa en navegadores sin ese servicio o si algo lo bloquea en el celular.
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new Error(
+          'Tu navegador no pudo activar los avisos. Usa Google Chrome actualizado, desactiva el ahorro de datos, VPN o bloqueador de anuncios y vuelve a intentar.',
+        )
+      }
+      throw error
+    }
+  }
 
   await clienteApi.post('/notificaciones/push/suscripcion', suscripcion.toJSON())
   return 'activo'
@@ -101,7 +113,18 @@ export function useAvisosPush() {
     setActivando(true)
     setError(null)
     try {
-      setEstado(await activarAvisos())
+      const resultado = await activarAvisos()
+      setEstado(resultado)
+      // Edge y Chrome a veces no muestran la ventana del permiso: lo dejan como un ícono
+      // pequeño en la barra de direcciones. Sin este mensaje, el botón parecería no hacer nada.
+      if (resultado === 'pendiente') {
+        setError(
+          'Tu navegador no mostró la pregunta. Toca el candado o la campanita en la barra de direcciones (arriba, junto a la dirección), elige "Permitir" en Notificaciones y vuelve a tocar Activar.',
+        )
+      }
+      if (resultado === 'bloqueado') {
+        setError('Los avisos están bloqueados para esta página. Toca el candado junto a la dirección y cambia Notificaciones a "Permitir".')
+      }
     } catch (causa) {
       setError(causa instanceof Error ? causa.message : 'No se pudieron activar los avisos.')
     } finally {

@@ -101,7 +101,8 @@ function PaginaSolicitudesDonante() {
           const urgente = esUrgente(solicitud)
           const faltan = unidadesQueFaltan(solicitud)
           return (
-            <Fila key={solicitud.id}>
+            // En el celular las etiquetas y botones bajan a una segunda línea para que no se salgan de la pantalla
+            <Fila key={solicitud.id} className="flex-wrap sm:flex-nowrap">
               <Cuadro tono={urgente ? 'solido' : 'neutro'}>
                 <IconBuildingHospital size={20} />
               </Cuadro>
@@ -112,6 +113,7 @@ function PaginaSolicitudesDonante() {
                   {fechaHora(solicitud.fecha_limite)}
                 </small>
               </div>
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3.5">
               {km !== null && (
                 <Etiqueta punto={false}>
                   <IconNavigation size={12} /> {textoDistancia(km)}
@@ -130,6 +132,7 @@ function PaginaSolicitudesDonante() {
                 <IconBrandWhatsapp size={17} />
               </a>
               <Boton
+                className="ml-auto sm:ml-0"
                 variante={urgente && !citaAgendada ? 'principal' : 'borde'}
                 pequeno
                 disabled={!citaAgendada && (bloqueo !== null || citas.data === undefined)}
@@ -137,6 +140,7 @@ function PaginaSolicitudesDonante() {
               >
                 {citaAgendada ? 'No Disponible' : citas.isPending ? 'Verificando…' : 'Aceptar'}
               </Boton>
+              </div>
             </Fila>
           )
         })}
