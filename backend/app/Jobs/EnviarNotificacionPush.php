@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Notificacion;
+use Composer\CaBundle\CaBundle;
+use GuzzleHttp\Client as ClienteHttp;
 use App\Models\SuscripcionPush;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -53,7 +55,12 @@ class EnviarNotificacionPush implements ShouldQueue
             // 'high' hace que el celular muestre el aviso al momento aunque esté en ahorro de batería
             'urgency' => $notificacion->tipo === 'solicitud_urgente' ? 'high' : 'normal',
             'TTL' => 60 * 60 * 24,
-        ]);
+        ], new ClienteHttp([
+            // Certificados para la conexión HTTPS con Google y Microsoft. Muchos PHP de Windows
+            // (XAMPP, instalación manual) no traen esta lista y el envío fallaría con "cURL error 60".
+            'verify' => CaBundle::getSystemCaRootBundlePath(),
+            'timeout' => 30,
+        ]));
 
         $contenido = json_encode([
             'id' => $notificacion->id,

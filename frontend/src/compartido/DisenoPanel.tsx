@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { IconCirclePlus, IconDroplet, IconLogout } from '@tabler/icons-react'
+import { IconCirclePlus, IconDroplet, IconLogout, IconMenu2, IconX } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { Boton } from './ui'
 import BannerAvisos from '../modulos/autenticacion/BannerAvisos'
@@ -14,9 +15,13 @@ import { menus } from './menus'
 
 // Módulo 1 (Mayerli): diseño general de los paneles.
 // Menú lateral según el rol + barra superior. Cada pantalla se dibuja en <Outlet />.
+// En la computadora el menú está siempre a la izquierda; en el celular se esconde
+// y se abre con el botón ☰ de la barra superior.
 function DisenoPanel() {
   const { usuario, cerrarSesion } = useSesion()
   const { pathname } = useLocation()
+  const [menuAbierto, setMenuAbierto] = useState(false)
+  const cerrarMenu = () => setMenuAbierto(false)
   const solicitudesHospital = useQuery({
     queryKey: claveSolicitudesHospital(usuario?.id),
     queryFn: obtenerSolicitudesHospital,
@@ -81,15 +86,25 @@ function DisenoPanel() {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-[250px] flex-none flex-col border-r border-borde bg-white px-3.5 py-5">
+      {/* Fondo oscuro detrás del menú abierto en el celular: tocarlo cierra el menú */}
+      {menuAbierto && <div className="fixed inset-0 z-[1000] bg-black/40 lg:hidden" onClick={cerrarMenu} aria-hidden="true" />}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-[1001] flex h-dvh w-[270px] max-w-[85vw] flex-none flex-col overflow-y-auto border-r border-borde bg-white px-3.5 py-5 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-[250px] lg:translate-x-0 ${
+          menuAbierto ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        }`}
+      >
         <div className="flex items-center gap-2.5 px-1.5 pb-5">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-marca text-white">
             <IconDroplet size={22} />
           </span>
-          <div>
+          <div className="flex-1">
             <b className="block text-[17px]">DonaVida</b>
             <small className="text-xs text-texto-suave">Cochabamba</small>
           </div>
+          <button onClick={cerrarMenu} className="grid h-9 w-9 place-items-center rounded-full hover:bg-fondo lg:hidden" aria-label="Cerrar menú">
+            <IconX size={20} />
+          </button>
         </div>
 
         <div className="mb-5 flex items-center gap-2.5 rounded-xl bg-fondo px-3 py-2.5">
@@ -112,6 +127,7 @@ function DisenoPanel() {
                 key={opcion.ruta}
                 to={opcion.ruta}
                 end
+                onClick={cerrarMenu}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition ${
                     isActive ? 'bg-marca text-white' : 'text-[#3b4152] hover:bg-fondo'
@@ -138,6 +154,16 @@ function DisenoPanel() {
           })}
         </nav>
 
+        {/* En el celular el botón principal (por ejemplo "Nueva solicitud") no entra arriba: va en el menú */}
+        {menu.accion && (
+          <Link to={menu.accion.ruta} onClick={cerrarMenu} className="mt-4 sm:hidden">
+            <Boton variante="principal" className="w-full justify-center py-[11px]">
+              <IconCirclePlus size={17} />
+              {menu.accion.texto}
+            </Boton>
+          </Link>
+        )}
+
         <div className="mt-auto rounded-2xl bg-marca-suave p-3.5">
           <b className="flex items-center gap-1.5 text-[13px] text-marca-oscuro">
             <IconoPie size={16} />
@@ -152,12 +178,19 @@ function DisenoPanel() {
       </aside>
 
       <main className="min-w-0 flex-1">
-        <header className="sticky top-0 z-[800] flex h-[72px] items-center gap-4 border-b border-borde bg-white/95 px-7 backdrop-blur">
-          <div className="flex-1">
-            <h1 className="text-[19px] font-bold">
+        <header className="sticky top-0 z-[800] flex h-16 items-center gap-3 border-b border-borde bg-white/95 px-4 backdrop-blur sm:h-[72px] sm:gap-4 sm:px-7">
+          <button
+            onClick={() => setMenuAbierto(true)}
+            className="-ml-1 grid h-10 w-10 flex-none place-items-center rounded-full hover:bg-fondo lg:hidden"
+            aria-label="Abrir menú"
+          >
+            <IconMenu2 size={22} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[17px] font-bold sm:text-[19px]">
               {usuario.donante && pathname === '/donante' ? `Hola, ${usuario.nombre.split(' ')[0]}` : actual.texto}
             </h1>
-            <p className="text-xs text-texto-suave">{actual.subtitulo}</p>
+            <p className="truncate text-xs text-texto-suave">{actual.subtitulo}</p>
           </div>
           <Campanita />
           <div className="flex items-center gap-2.5">
@@ -182,7 +215,7 @@ function DisenoPanel() {
             </Link>
           )}
         </header>
-        <div className="px-7 pb-10 pt-6">
+        <div className="px-4 pb-10 pt-5 sm:px-7 sm:pt-6">
           {usuario.rol.nombre === 'donante' && <BannerAvisos />}
           <Outlet />
         </div>
