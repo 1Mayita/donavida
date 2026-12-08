@@ -23,9 +23,6 @@ use Throwable;
  */
 class TareasEnPeticiones
 {
-    /** Cada cuántos segundos, como mucho, se revisan las citas de las próximas 2 horas */
-    public const SEGUNDOS_ENTRE_REVISIONES = 300;
-
     /** Desde qué hora de Bolivia se manda el aviso "¡Ya puedes donar otra vez!" */
     public const HORA_AVISO_PUEDE_DONAR = 9;
 
@@ -45,7 +42,8 @@ class TareasEnPeticiones
 
         try {
             // Cache::add solo guarda la clave si no existe: así una sola petición hace la revisión
-            if (Cache::add('tareas:recordar-citas', true, self::SEGUNDOS_ENTRE_REVISIONES)) {
+            // Cada cuántos segundos, como mucho, se revisan las citas (TAREAS_CADA_SEGUNDOS, 300 = 5 min)
+            if (Cache::add('tareas:recordar-citas', true, max(10, (int) config('app.tareas_cada_segundos')))) {
                 $this->recordatorios->recordarCitas();
             }
 
