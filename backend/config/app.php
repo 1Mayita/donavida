@@ -71,6 +71,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Hosting sin servicio "tareas" (Railway gratis): los recordatorios se revisan
+    // al terminar las peticiones de la API. Ver app/Http/Middleware/TareasEnPeticiones.php
+    'tareas_en_peticiones' => (bool) env('TAREAS_EN_PETICIONES', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
